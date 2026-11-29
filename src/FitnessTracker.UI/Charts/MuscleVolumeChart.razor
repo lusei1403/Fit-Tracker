@@ -5,39 +5,39 @@
 @* Two series (selected week vs. 4-week average) → legend + table view for accessibility. *@
 @if (_rows.Count == 0)
 {
-    <p class="empty">No training volume in this period.</p>
+    <p class="empty">Kein Trainingsvolumen in diesem Zeitraum.</p>
 }
 else
 {
     <div class="legend" aria-hidden="true">
         <span class="legend-item"><span class="swatch" style="background:@ChartStyle.Series1(State.IsDark)"></span>@WeekLabel</span>
-        <span class="legend-item"><span class="swatch" style="background:@ChartStyle.Series2(State.IsDark)"></span>Avg. previous 4 weeks</span>
+        <span class="legend-item"><span class="swatch" style="background:@ChartStyle.Series2(State.IsDark)"></span>Ø der 4 Wochen davor</span>
     </div>
     <div class="chart-box">
         <ApexChart @key="@($"{State.IsDark}-{_rows.Count}")" TItem="Row" Options="_options" Height="@(Math.Max(200, 56 * _rows.Count + 40))">
             <ApexPointSeries TItem="Row" Items="_rows" Name="@WeekLabel" SeriesType="SeriesType.Bar" XValue="r => r.Muscle" YValue="r => r.Current" />
-            <ApexPointSeries TItem="Row" Items="_rows" Name="Avg. previous 4 weeks" SeriesType="SeriesType.Bar" XValue="r => r.Muscle" YValue="r => r.Average" />
+            <ApexPointSeries TItem="Row" Items="_rows" Name="Ø der 4 Wochen davor" SeriesType="SeriesType.Bar" XValue="r => r.Muscle" YValue="r => r.Average" />
         </ApexChart>
     </div>
     <details>
-        <summary>Show as table</summary>
+        <summary>Als Tabelle anzeigen</summary>
         <table class="data-table">
-            <thead><tr><th>Muscle group</th><th>@WeekLabel</th><th>4-wk avg</th></tr></thead>
+            <thead><tr><th>Muskelgruppe</th><th>@WeekLabel</th><th>Ø 4 Wo.</th></tr></thead>
             <tbody>
                 @foreach (var r in _rows)
                 {
-                    <tr><td>@r.Muscle</td><td>@r.Current.ToString("#,0", CultureInfo.InvariantCulture)</td><td>@r.Average.ToString("#,0", CultureInfo.InvariantCulture)</td></tr>
+                    <tr><td>@r.Muscle</td><td>@Format.Decimal(r.Current, "#,0")</td><td>@Format.Decimal(r.Average, "#,0")</td></tr>
                 }
             </tbody>
         </table>
-        <p class="muted small">Volume in @State.UnitLabel (weight × reps).</p>
+        <p class="muted small">Volumen in @State.UnitLabel (Gewicht × Wiederholungen).</p>
     </details>
 }
 
 @code {
     /// <summary>At least 5 weeks, oldest first; the last week is the selected one.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<WeeklyVolume> Weeks { get; set; } = [];
-    [Parameter] public string WeekLabel { get; set; } = "This week";
+    [Parameter] public string WeekLabel { get; set; } = "Diese Woche";
 
     public sealed record Row(string Muscle, decimal Current, decimal Average);
 
@@ -62,8 +62,7 @@ else
             Bar = new PlotOptionsBar { Horizontal = true, BarHeight = "70%", BorderRadius = 4, BorderRadiusApplication = BorderRadiusApplication.End },
         };
         // 2px surface gap between adjacent bars.
-        _options.Stroke = new Stroke { Show = true, Width = 2, Colors = [State.IsDark ? "#191919" : "#ffffff"] };
-        _options.Xaxis = new XAxis { Labels = new XAxisLabels { Formatter = "function(v){ return v >= 1000 ? (v/1000).toFixed(1).replace(/\\.0$/,'') + 'k' : v }" } };
+        _options.Stroke = new Stroke { Show = true, Width = 2, Colors = [ChartStyle.Surface(State.IsDark)] };
         _options.Tooltip!.Shared = true;
         _options.Tooltip.Intersect = false;
     }

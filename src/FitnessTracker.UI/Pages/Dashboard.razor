@@ -3,10 +3,10 @@
 @inject ExerciseService ExerciseService
 @inject AppState State
 
-<PageTitle>Fitness Tracker</PageTitle>
+<PageTitle>Fit-Tracker</PageTitle>
 <div class="page">
-    <PageHeader Title="@Greeting" Subtitle="@DateTime.Now.ToString("dddd, d MMMM", CultureInfo.InvariantCulture)">
-        <Actions><a class="icon-btn" href="settings" aria-label="Settings"><Icon Name="settings" /></a></Actions>
+    <PageHeader Title="@Greeting" Subtitle="@Format.LongDate(DateTime.Now)">
+        <Actions><a class="icon-btn" href="settings" aria-label="Einstellungen"><Icon Name="settings" /></a></Actions>
     </PageHeader>
 
     @if (_workouts is null)
@@ -18,45 +18,45 @@
         @if (_active is not null)
         {
             <a class="btn btn-primary btn-lg btn-block" href="workout">
-                <Icon Name="dumbbell" /> Resume workout · @_active.AllSets.Count() sets
+                <Icon Name="dumbbell" /> Training fortsetzen · @_active.AllSets.Count() Sätze
             </a>
         }
         else
         {
-            <a class="btn btn-primary btn-lg btn-block" href="workout"><Icon Name="plus" /> Start workout</a>
+            <a class="btn btn-primary btn-lg btn-block" href="workout"><Icon Name="plus" /> Training starten</a>
         }
 
         <div class="grid-3">
             <div class="stat">
-                <div class="stat-label"><Icon Name="calendar" Size="16" /> This week</div>
+                <div class="stat-label"><Icon Name="calendar" Size="16" /> Woche</div>
                 <div class="stat-value num">@_thisWeek</div>
-                <div class="muted small">workout@(_thisWeek == 1 ? "" : "s")</div>
+                <div class="muted small">@(_thisWeek == 1 ? "Training" : "Trainings")</div>
             </div>
             <div class="stat">
-                <div class="stat-label"><Icon Name="flame" Size="16" /> Streak</div>
+                <div class="stat-label"><Icon Name="flame" Size="16" /> Serie</div>
                 <div class="stat-value num">@_streak</div>
-                <div class="muted small">week@(_streak == 1 ? "" : "s")</div>
+                <div class="muted small">@(_streak == 1 ? "Woche" : "Wochen")</div>
             </div>
             <div class="stat">
-                <div class="stat-label"><Icon Name="chart" Size="16" /> Volume</div>
+                <div class="stat-label"><Icon Name="chart" Size="16" /> Volumen</div>
                 <div class="stat-value num">@Format.Volume(_weeks[^1].Total, State.Unit)</div>
-                <div class="muted small">@State.UnitLabel this week</div>
+                <div class="muted small">@State.UnitLabel diese Woche</div>
             </div>
         </div>
 
         @if (!_workouts.Any(w => w.IsCompleted))
         {
             <div class="card stack">
-                <h2>Welcome 👋</h2>
-                <p class="muted">Log your first workout and your PRs, streak and progress charts will show up here.
-                    Everything is stored on this device. Make a backup from time to time under More → Settings.</p>
+                <h2>Willkommen</h2>
+                <p class="muted">Logge dein erstes Training – danach erscheinen hier Rekorde, Serie und Fortschritt.
+                    Alles wird nur auf diesem Gerät gespeichert. Mach ab und zu ein Backup unter Mehr → Einstellungen.</p>
             </div>
         }
         else
         {
             <section class="card">
                 <div class="card-head">
-                    <h2>Weekly volume</h2>
+                    <h2>Wochenvolumen</h2>
                     <a class="small" href="progress?tab=volume">Details</a>
                 </div>
                 <WeeklyVolumeChart Weeks="_weeks" />
@@ -66,8 +66,8 @@
             {
                 <a class="alert alert-warning" href="settings">
                     <Icon Name="download" Size="20" />
-                    <div><strong>Back up your data.</strong>
-                        @(State.Settings.LastBackupAt is null ? "You haven't exported a backup yet." : $"Last backup was {(DateTime.Now - State.Settings.LastBackupAt.Value).Days} days ago.")
+                    <div><strong>Sichere deine Daten.</strong>
+                        @(State.Settings.LastBackupAt is null ? "Du hast noch kein Backup exportiert." : $"Letztes Backup vor {(DateTime.Now - State.Settings.LastBackupAt.Value).Days} Tagen.")
                     </div>
                 </a>
             }
@@ -76,7 +76,7 @@
             {
                 <section class="card">
                     <div class="card-head"><h2>Plateaus</h2><span class="badge badge-warning"><Icon Name="alert" Size="14" /> @_stagnant.Count</span></div>
-                    <p class="muted small" style="margin-bottom:8px">No estimated 1RM progress in the last @StagnationDetector.DefaultWindow sessions:</p>
+                    <p class="muted small" style="margin-bottom:8px">Kein e1RM-Fortschritt in den letzten @StagnationDetector.DefaultWindow Einheiten:</p>
                     <ul class="list" style="border:none">
                         @foreach (var id in _stagnant)
                         {
@@ -89,10 +89,10 @@
             }
 
             <section class="card">
-                <div class="card-head"><h2>Latest PRs</h2><Icon Name="trophy" Class="muted" /></div>
+                <div class="card-head"><h2>Neueste Rekorde</h2><Icon Name="trophy" Class="muted" /></div>
                 @if (_prs.Count == 0)
                 {
-                    <p class="muted small">Beat a previous best and it will show up here.</p>
+                    <p class="muted small">Übertriff eine Bestleistung, dann erscheint sie hier.</p>
                 }
                 else
                 {
@@ -104,7 +104,7 @@
                                     <div class="list-title">@Name(pr.ExerciseId)</div>
                                     <div class="muted small">@Format.RecordLabel(pr.Type) · @Format.ShortDate(pr.Set.Date)</div>
                                 </div>
-                                <span class="badge badge-good">@(pr.Type == RecordType.MostReps ? $"{pr.Value:0} reps" : Format.Weight(pr.Value, State.Unit))</span>
+                                <span class="badge badge-good">@(pr.Type == RecordType.MostReps ? $"{pr.Value:0} Wdh." : Format.Weight(pr.Value, State.Unit))</span>
                             </a></li>
                         }
                     </ul>
@@ -128,10 +128,10 @@
         get
         {
             var hour = DateTime.Now.Hour;
-            if (hour >= 18) return "Good evening";
-            if (hour >= 12) return "Good afternoon";
-            if (hour >= 5) return "Good morning";
-            return "Good night";
+            if (hour >= 18) return "Guten Abend";
+            if (hour >= 12) return "Guten Tag";
+            if (hour >= 5) return "Guten Morgen";
+            return "Gute Nacht";
         }
     }
 
@@ -154,5 +154,5 @@
         _workouts!.Count(w => w.IsCompleted) >= 3 &&
         (State.Settings.LastBackupAt is not { } last || (DateTime.Now - last).TotalDays > 14);
 
-    private string Name(Guid id) => _names.GetValueOrDefault(id, "Unknown");
+    private string Name(Guid id) => _names.GetValueOrDefault(id, "Unbekannt");
 }

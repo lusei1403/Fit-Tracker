@@ -4,7 +4,7 @@
 @inject ExerciseService ExerciseService
 @inject NavigationManager Nav
 
-<PageTitle>Workout</PageTitle>
+<PageTitle>Training</PageTitle>
 <div class="page">
     @if (_loading)
     {
@@ -12,16 +12,16 @@
     }
     else if (_workout is null)
     {
-        <PageHeader Title="Workout" />
+        <PageHeader Title="Training" />
         <div class="card stack center">
             <Icon Name="dumbbell" Size="48" Class="muted" />
-            <h2>Ready to train?</h2>
-            <p class="muted small">Your sets are saved as you go, even if you close the app.</p>
-            <button class="btn btn-primary btn-lg btn-block" @onclick="StartAsync"><Icon Name="plus" /> Start empty workout</button>
+            <h2>Bereit?</h2>
+            <p class="muted small">Jeder Satz wird sofort gespeichert – auch wenn du die App schließt.</p>
+            <button class="btn btn-primary btn-lg btn-block" @onclick="StartAsync"><Icon Name="plus" /> Leeres Training starten</button>
             @if (_lastWorkout is not null)
             {
                 <button class="btn btn-ghost btn-block" @onclick="RepeatLastAsync">
-                    <Icon Name="copy" Size="18" /> Repeat @Format.Date(_lastWorkout.StartedAt)
+                    <Icon Name="copy" Size="18" /> Wiederholen: @Format.Date(_lastWorkout.StartedAt)
                 </button>
                 <p class="muted small">@string.Join(", ", _lastWorkout.Exercises.OrderBy(e => e.Order).Select(e => NameOf(e.ExerciseId)))</p>
             }
@@ -29,25 +29,25 @@
     }
     else
     {
-        <PageHeader Title="Workout" Subtitle="@($"Started {Format.Time(_workout.StartedAt)} · {Format.Duration(DateTime.Now - _workout.StartedAt)}")">
+        <PageHeader Title="Training" Subtitle="@($"Seit {Format.Time(_workout.StartedAt)} · {Format.Duration(DateTime.Now - _workout.StartedAt)}")">
             <Actions>
-                <button class="icon-btn danger" aria-label="Discard workout" @onclick="DiscardAsync"><Icon Name="trash" /></button>
+                <button class="icon-btn danger" aria-label="Training verwerfen" @onclick="DiscardAsync"><Icon Name="trash" /></button>
             </Actions>
         </PageHeader>
 
         <WorkoutEditor @ref="_editor" Workout="_workout" Exercises="_exercises" />
 
         <details class="card">
-            <summary><Icon Name="note" Size="18" />&nbsp;Notes</summary>
-            <textarea class="input" placeholder="How did it feel?" maxlength="@Limits.MaxNotesLength"
+            <summary><Icon Name="note" Size="18" />&nbsp;Notizen</summary>
+            <textarea class="input" placeholder="Wie lief es?" maxlength="@Limits.MaxNotesLength"
                       value="@_workout.Notes" @onchange="SaveNotesAsync"></textarea>
         </details>
 
         <ErrorList Errors="_errors" />
 
         <div class="workout-bar">
-            <button class="btn btn-lg" @onclick="() => _pickerOpen = true"><Icon Name="plus" /> Add exercise</button>
-            <button class="btn btn-lg btn-primary" @onclick="FinishAsync"><Icon Name="check" /> Finish</button>
+            <button class="btn btn-lg" @onclick="() => _pickerOpen = true"><Icon Name="plus" /> Übung</button>
+            <button class="btn btn-lg btn-primary" @onclick="FinishAsync"><Icon Name="check" /> Fertig</button>
         </div>
 
         <ExercisePicker @bind-Open="_pickerOpen" Exercises="_exercises" RecentIds="_recentIds"
@@ -110,7 +110,7 @@
     {
         _errors = null;
         var sets = _workout!.AllSets.Count();
-        if (!await _confirm.AskAsync("Finish workout?", $"{_workout.Exercises.Count(e => e.Sets.Count > 0)} exercise(s), {sets} set(s).", "Finish"))
+        if (!await _confirm.AskAsync("Training beenden?", $"{_workout.Exercises.Count(e => e.Sets.Count > 0)} Übung(en), {sets} Sätze.", "Beenden"))
             return;
         try
         {
@@ -125,7 +125,7 @@
 
     private async Task DiscardAsync()
     {
-        if (!await _confirm.AskAsync("Discard workout?", "All sets logged in this workout will be deleted.", "Discard", danger: true))
+        if (!await _confirm.AskAsync("Training verwerfen?", "Alle Sätze dieses Trainings werden gelöscht.", "Verwerfen", danger: true))
             return;
         await Workouts.DeleteAsync(_workout!.Id);
         _workout = null;

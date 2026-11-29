@@ -4,13 +4,13 @@
 @inject AppState State
 @inject NavigationManager Nav
 
-<PageTitle>Progress</PageTitle>
+<PageTitle>Fortschritt</PageTitle>
 <div class="page">
-    <PageHeader Title="Progress" />
+    <PageHeader Title="Fortschritt" />
 
     <div class="segmented" role="tablist">
-        <button role="tab" aria-selected="@Aria(!VolumeTab)" class="@(!VolumeTab ? "active" : "")" @onclick="() => SetTab(false)">Exercise</button>
-        <button role="tab" aria-selected="@Aria(VolumeTab)" class="@(VolumeTab ? "active" : "")" @onclick="() => SetTab(true)">Volume</button>
+        <button role="tab" aria-selected="@Aria(!VolumeTab)" class="@(!VolumeTab ? "active" : "")" @onclick="() => SetTab(false)">Übung</button>
+        <button role="tab" aria-selected="@Aria(VolumeTab)" class="@(VolumeTab ? "active" : "")" @onclick="() => SetTab(true)">Volumen</button>
     </div>
 
     @if (_workouts is null)
@@ -21,11 +21,11 @@
     {
         @if (_trained.Count == 0)
         {
-            <div class="card empty">Finish a workout to see your progress here.</div>
+            <div class="card empty">Schließe ein Training ab, dann siehst du hier deinen Fortschritt.</div>
         }
         else
         {
-            <select class="input" aria-label="Exercise" value="@_selected?.Id" @onchange="SelectExercise">
+            <select class="input" aria-label="Übung" value="@_selected?.Id" @onchange="SelectExercise">
                 @foreach (var e in _trained) { <option value="@e.Id">@e.Name</option> }
             </select>
 
@@ -36,11 +36,11 @@
                     <div class="alert alert-warning" role="status">
                         <Icon Name="alert" Size="20" />
                         <div>
-                            <strong>Plateau detected.</strong>
-                            Your estimated 1RM hasn't improved in the last @StagnationDetector.DefaultWindow sessions
-                            (recent best @Format.Weight(_stagnation.BestInWindowKg!.Value, State.Unit) vs. earlier
+                            <strong>Plateau erkannt.</strong>
+                            Dein geschätztes 1RM hat sich in den letzten @StagnationDetector.DefaultWindow Einheiten nicht verbessert
+                            (zuletzt bestes @Format.Weight(_stagnation.BestInWindowKg!.Value, State.Unit), davor
                             @Format.Weight(_stagnation.BestBeforeWindowKg!.Value, State.Unit)).
-                            Consider a deload week, a different rep range or smaller jumps.
+                            Probier eine Deload-Woche, einen anderen Wiederholungsbereich oder kleinere Sprünge.
                         </div>
                     </div>
                 }
@@ -49,17 +49,17 @@
                 {
                     <div class="pr-grid">
                         <div class="pr">
-                            <div class="pr-label">Heaviest</div>
+                            <div class="pr-label">Schwerstes</div>
                             <div class="pr-value num">@WeightOrBw(_records.HeaviestWeight.WeightKg)</div>
                             <div class="pr-sub">× @_records.HeaviestWeight.Reps · @Format.ShortDate(_records.HeaviestWeight.Date)</div>
                         </div>
                         <div class="pr">
-                            <div class="pr-label">Best est. 1RM</div>
+                            <div class="pr-label">Bestes e1RM</div>
                             <div class="pr-value num">@(_records.BestEstimatedOneRepMax.EstimatedOneRepMaxKg > 0 ? Format.Weight(_records.BestEstimatedOneRepMax.EstimatedOneRepMaxKg, State.Unit) : "–")</div>
                             <div class="pr-sub">@Format.Set(_records.BestEstimatedOneRepMax.WeightKg, _records.BestEstimatedOneRepMax.Reps, State.Unit)</div>
                         </div>
                         <div class="pr">
-                            <div class="pr-label">Most reps</div>
+                            <div class="pr-label">Meiste Wdh.</div>
                             <div class="pr-value num">@_records.MostReps.Reps</div>
                             <div class="pr-sub">@WeightOrBw(_records.MostReps.WeightKg) · @Format.ShortDate(_records.MostReps.Date)</div>
                         </div>
@@ -68,12 +68,12 @@
 
                 <section class="card">
                     <div class="card-head">
-                        <h2>Estimated 1RM</h2>
+                        <h2>Geschätztes 1RM</h2>
                         <span class="muted small">Epley</span>
                     </div>
                     @if (_history.Count(h => h.EstimatedOneRepMaxKg > 0) < 2)
                     {
-                        <p class="empty">Log this exercise with weight at least twice to see a trend.</p>
+                        <p class="empty">Trainiere diese Übung mindestens zweimal mit Gewicht, um einen Verlauf zu sehen.</p>
                     }
                     else
                     {
@@ -82,9 +82,9 @@
                 </section>
 
                 <section class="card">
-                    <div class="card-head"><h2>Sessions</h2><span class="muted small">@_sessions.Count total</span></div>
+                    <div class="card-head"><h2>Einheiten</h2><span class="muted small">@_sessions.Count gesamt</span></div>
                     <table class="data-table">
-                        <thead><tr><th>Date</th><th>Best set</th><th>e1RM</th></tr></thead>
+                        <thead><tr><th>Datum</th><th>Bester Satz</th><th>e1RM</th></tr></thead>
                         <tbody>
                             @foreach (var s in _sessions.AsEnumerable().Reverse().Take(10))
                             {
@@ -105,18 +105,18 @@
     {
         <section class="card">
             <div class="card-head">
-                <button class="icon-btn" aria-label="Previous week" @onclick="() => _weekOffset--"><Icon Name="chevron-left" /></button>
+                <button class="icon-btn" aria-label="Vorherige Woche" @onclick="() => _weekOffset--"><Icon Name="chevron-left" /></button>
                 <div class="center">
-                    <h2>Volume by muscle group</h2>
-                    <div class="muted small">Week of @Format.ShortDate(SelectedWeek)</div>
+                    <h2>Volumen je Muskelgruppe</h2>
+                    <div class="muted small">Woche ab @Format.ShortDate(SelectedWeek)</div>
                 </div>
-                <button class="icon-btn" aria-label="Next week" disabled="@(_weekOffset >= 0)" @onclick="() => _weekOffset++"><Icon Name="chevron-right" /></button>
+                <button class="icon-btn" aria-label="Nächste Woche" disabled="@(_weekOffset >= 0)" @onclick="() => _weekOffset++"><Icon Name="chevron-right" /></button>
             </div>
-            <MuscleVolumeChart Weeks="MuscleWeeks" WeekLabel="@(_weekOffset == 0 ? "This week" : "Selected week")" />
+            <MuscleVolumeChart Weeks="MuscleWeeks" WeekLabel="@(_weekOffset == 0 ? "Diese Woche" : "Gewählte Woche")" />
         </section>
 
         <section class="card">
-            <div class="card-head"><h2>Total weekly volume</h2><span class="muted small">12 weeks · @State.UnitLabel</span></div>
+            <div class="card-head"><h2>Wochenvolumen gesamt</h2><span class="muted small">12 Wochen · @State.UnitLabel</span></div>
             <WeeklyVolumeChart Weeks="VolumeAnalyzer.WeeklyVolumeByMuscleGroup(_workouts, _exercises, Workouts.Today, 12)" />
         </section>
     }
@@ -162,7 +162,7 @@
         _stagnation = StagnationDetector.Analyze(_workouts, _selected.Id);
     }
 
-    private string WeightOrBw(decimal kg) => kg == 0 ? "BW" : Format.Weight(kg, State.Unit);
+    private string WeightOrBw(decimal kg) => kg == 0 ? "KG" : Format.Weight(kg, State.Unit);
 
     private void SelectExercise(ChangeEventArgs e) =>
         Nav.NavigateTo(Nav.GetUriWithQueryParameter("exercise", e.Value?.ToString()), replace: true);

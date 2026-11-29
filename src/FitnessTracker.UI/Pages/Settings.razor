@@ -4,29 +4,29 @@
 @inject WorkoutService Workouts
 @inject IFileSaver FileSaver
 
-<PageTitle>Settings</PageTitle>
+<PageTitle>Einstellungen</PageTitle>
 <div class="page">
-    <PageHeader Title="Settings" BackHref="more" />
+    <PageHeader Title="Einstellungen" BackHref="more" />
 
     <section class="card stack">
-        <h2>Units</h2>
-        <div class="segmented" role="radiogroup" aria-label="Weight unit">
+        <h2>Einheit</h2>
+        <div class="segmented" role="radiogroup" aria-label="Gewichtseinheit">
             @foreach (var u in Enum.GetValues<WeightUnit>())
             {
                 <button role="radio" aria-checked="@Aria(State.Unit == u)" class="@(State.Unit == u ? "active" : "")"
                         @onclick="() => State.UpdateSettingsAsync(s => s.Unit = u)">@UnitConverter.Label(u)</button>
             }
         </div>
-        <p class="muted small">Weights are stored in kg; switching only changes how they're shown and entered.</p>
+        <p class="muted small">Gespeichert wird immer in kg – die Einstellung ändert nur Anzeige und Eingabe.</p>
     </section>
 
     <section class="card stack">
-        <h2>Theme</h2>
-        <div class="segmented" role="radiogroup" aria-label="Theme">
+        <h2>Design</h2>
+        <div class="segmented" role="radiogroup" aria-label="Design">
             @foreach (var t in Enum.GetValues<ThemePreference>())
             {
                 <button role="radio" aria-checked="@Aria(State.Settings.Theme == t)" class="@(State.Settings.Theme == t ? "active" : "")"
-                        @onclick="() => State.UpdateSettingsAsync(s => s.Theme = t)">@t</button>
+                        @onclick="() => State.UpdateSettingsAsync(s => s.Theme = t)">@ThemeLabel(t)</button>
             }
         </div>
     </section>
@@ -34,28 +34,28 @@
     <section class="card stack">
         <h2>Backup</h2>
         <p class="muted small">
-            Your data lives only in this browser on this device. Clearing site data or uninstalling the
-            browser deletes it. Export a backup regularly and keep it somewhere safe (cloud drive, e-mail).
+            Deine Daten liegen nur in diesem Browser auf diesem Gerät. Wenn du die Websitedaten löschst oder den
+            Browser deinstallierst, sind sie weg. Exportiere regelmäßig ein Backup und bewahre es sicher auf (Cloud, E-Mail).
         </p>
         <p class="small">
-            Last backup: <strong>@(State.Settings.LastBackupAt is { } b ? Format.Date(b) + " " + Format.Time(b) : "never")</strong>
+            Letztes Backup: <strong>@(State.Settings.LastBackupAt is { } b ? Format.Date(b) + " " + Format.Time(b) : "noch nie")</strong>
         </p>
-        <button class="btn btn-primary btn-block" @onclick="ExportAsync" disabled="@_busy"><Icon Name="download" Size="20" /> Export backup (JSON)</button>
+        <button class="btn btn-primary btn-block" @onclick="ExportAsync" disabled="@_busy"><Icon Name="download" Size="20" /> Backup exportieren (JSON)</button>
 
         <hr style="border:none;border-top:1px solid var(--border);width:100%;margin:6px 0" />
 
-        <h3>Restore from backup</h3>
-        <div class="segmented" role="radiogroup" aria-label="Import mode">
-            <button role="radio" aria-checked="@Aria(_mode == ImportMode.Merge)" class="@(_mode == ImportMode.Merge ? "active" : "")" @onclick="() => _mode = ImportMode.Merge">Merge</button>
-            <button role="radio" aria-checked="@Aria(_mode == ImportMode.Replace)" class="@(_mode == ImportMode.Replace ? "active" : "")" @onclick="() => _mode = ImportMode.Replace">Replace all</button>
+        <h3>Backup wiederherstellen</h3>
+        <div class="segmented" role="radiogroup" aria-label="Import-Modus">
+            <button role="radio" aria-checked="@Aria(_mode == ImportMode.Merge)" class="@(_mode == ImportMode.Merge ? "active" : "")" @onclick="() => _mode = ImportMode.Merge">Zusammenführen</button>
+            <button role="radio" aria-checked="@Aria(_mode == ImportMode.Replace)" class="@(_mode == ImportMode.Replace ? "active" : "")" @onclick="() => _mode = ImportMode.Replace">Alles ersetzen</button>
         </div>
         <p class="muted small">
             @(_mode == ImportMode.Merge
-                ? "Adds workouts and exercises from the file; existing items with the same id are overwritten."
-                : "Deletes everything on this device and loads the file instead.")
+                ? "Fügt Trainings, Übungen, Pläne und Ziele aus der Datei hinzu; Einträge mit gleicher ID werden überschrieben."
+                : "Löscht alles auf diesem Gerät und lädt stattdessen die Datei.")
         </p>
         <label class="btn btn-ghost btn-block" style="position:relative">
-            <Icon Name="upload" Size="20" /> Choose backup file…
+            <Icon Name="upload" Size="20" /> Backup-Datei wählen …
             <InputFile accept=".json,application/json" OnChange="ImportAsync" disabled="@_busy"
                        style="position:absolute;inset:0;opacity:0;cursor:pointer" />
         </label>
@@ -64,12 +64,19 @@
         <ErrorList Errors="_errors" />
     </section>
 
-    <p class="muted small center">Fitness Tracker · data stays on your device</p>
+    <p class="muted small center">Fit-Tracker · deine Daten bleiben auf deinem Gerät</p>
 </div>
 <ConfirmDialog @ref="_confirm" />
 
 @code {
-    private const long MaxBackupBytes = 50 * 1024 * 1024;
+    private const long MaxBackupBytes = BackupService.MaxImportBytes;
+
+    private static string ThemeLabel(ThemePreference t) => t switch
+    {
+        ThemePreference.Light => "Hell",
+        ThemePreference.Dark => "Dunkel",
+        _ => "System",
+    };
     private ImportMode _mode = ImportMode.Merge;
     private bool _busy;
     private string? _message;
@@ -84,11 +91,11 @@
             var json = await Backup.ExportAsync();
             await FileSaver.SaveTextAsync(Backup.SuggestedFileName(), json, "application/json");
             await State.UpdateSettingsAsync(s => s.LastBackupAt = DateTime.Now);
-            _message = "Backup exported.";
+            _message = "Backup exportiert.";
         }
         catch (Exception ex)
         {
-            _errors = [$"Export failed: {ex.Message}"];
+            _errors = [$"Export fehlgeschlagen: {ex.Message}"];
         }
         finally { _busy = false; }
     }
@@ -107,13 +114,13 @@
             // Validate first so the user is only asked to confirm a file that will actually import.
             var doc = BackupService.Parse(json);
             var question = _mode == ImportMode.Replace
-                ? $"Replace all data with {doc.Workouts.Count} workouts and {doc.Exercises.Count} exercises from the file? Current data will be deleted."
-                : $"Merge {doc.Workouts.Count} workouts and {doc.Exercises.Count} exercises into your data?";
-            if (!await _confirm.AskAsync("Import backup?", question, "Import", danger: _mode == ImportMode.Replace)) return;
+                ? $"Alle Daten durch {doc.Workouts.Count} Trainings und {doc.Exercises.Count} Übungen aus der Datei ersetzen? Die aktuellen Daten werden gelöscht."
+                : $"{doc.Workouts.Count} Trainings und {doc.Exercises.Count} Übungen in deine Daten übernehmen?";
+            if (!await _confirm.AskAsync("Backup importieren?", question, "Importieren", danger: _mode == ImportMode.Replace)) return;
 
             var result = await Backup.ImportAsync(json, _mode);
             await State.ReloadAsync();
-            _message = $"Imported {result.Workouts} workouts and {result.Exercises} exercises.";
+            _message = $"{result.Workouts} Trainings und {result.Exercises} Übungen importiert.";
         }
         catch (ValidationException ex)
         {
@@ -121,7 +128,7 @@
         }
         catch (IOException ex)
         {
-            _errors = [$"Could not read the file: {ex.Message}"];
+            _errors = [$"Datei konnte nicht gelesen werden: {ex.Message}"];
         }
         finally { _busy = false; }
     }

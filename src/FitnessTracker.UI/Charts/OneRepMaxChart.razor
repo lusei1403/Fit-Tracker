@@ -5,7 +5,7 @@
 @* Single series: the title names it, so no legend. *@
 <div class="chart-box">
     <ApexChart @key="State.IsDark" TItem="Point" Options="_options" Height="260" XAxisType="XAxisType.Datetime">
-        <ApexPointSeries TItem="Point" Items="_points" Name="Est. 1RM" SeriesType="SeriesType.Line"
+        <ApexPointSeries TItem="Point" Items="_points" Name="e1RM" SeriesType="SeriesType.Line"
                          XValue="p => p.Date" YValue="p => p.Value" />
     </ApexChart>
 </div>
@@ -21,11 +21,11 @@
     protected override void OnParametersSet()
     {
         _points = History.Select(h => new Point(h.Date.ToDateTime(TimeOnly.MinValue), UnitConverter.Display(h.EstimatedOneRepMaxKg, State.Unit))).ToList();
-        _options = ChartStyle.Base<Point>(State.IsDark, ChartStyle.Series1(State.IsDark));
+        _options = ChartStyle.Base<Point>(State.IsDark, ChartStyle.Accent(State.IsDark));
         _options.Stroke = new Stroke { Width = 2, Curve = Curve.Straight };
-        _options.Markers = new Markers { Size = 4, StrokeWidth = 2, StrokeColors = State.IsDark ? "#191919" : "#ffffff", Hover = new MarkersHover { Size = 6 } };
-        _options.Xaxis = new XAxis { Type = XAxisType.Datetime, Labels = new XAxisLabels { DatetimeUTC = false } };
+        _options.Markers = new Markers { Size = 4, StrokeWidth = 2, StrokeColors = ChartStyle.Surface(State.IsDark), Hover = new MarkersHover { Size = 6 } };
+        _options.Xaxis = new XAxis { Type = XAxisType.Datetime, Labels = new XAxisLabels { DatetimeUTC = false, Format = "dd.MM." } };
         _options.Yaxis = [new YAxis { DecimalsInFloat = 0, Title = new AxisTitle { Text = State.UnitLabel } }];
-        _options.Tooltip!.X = new TooltipX { Format = "d MMM yyyy" };
+        _options.Tooltip!.X = new TooltipX { Format = "dd.MM.yyyy" };
     }
 }

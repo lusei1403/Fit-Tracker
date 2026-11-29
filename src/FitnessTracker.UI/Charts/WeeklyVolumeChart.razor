@@ -4,8 +4,8 @@
 
 <div class="chart-box">
     <ApexChart @key="State.IsDark" TItem="WeeklyVolume" Options="_options" Height="220" XAxisType="XAxisType.Datetime">
-        <ApexPointSeries TItem="WeeklyVolume" Items="Weeks" Name="@($"Volume ({State.UnitLabel})")" SeriesType="SeriesType.Bar"
-                         XValue="w => w.WeekStart.ToDateTime(TimeOnly.MinValue)" YValue="w => Math.Round(UnitConverter.FromKg(w.Total, State.Unit))" />
+        <ApexPointSeries TItem="WeeklyVolume" Items="Weeks" Name="@($"Volumen ({ThousandLabel})")" SeriesType="SeriesType.Bar"
+                         XValue="w => w.WeekStart.ToDateTime(TimeOnly.MinValue)" YValue="w => Math.Round(UnitConverter.FromKg(w.Total, State.Unit) / 1000m, 1)" />
     </ApexChart>
 </div>
 
@@ -14,15 +14,18 @@
 
     private ApexChartOptions<WeeklyVolume> _options = new();
 
+    private string ThousandLabel => State.Unit == WeightUnit.Kg ? "t" : "1000 lb";
+
     protected override void OnParametersSet()
     {
-        _options = ChartStyle.Base<WeeklyVolume>(State.IsDark, ChartStyle.Series1(State.IsDark));
+        _options = ChartStyle.Base<WeeklyVolume>(State.IsDark, ChartStyle.Accent(State.IsDark));
         _options.PlotOptions = new PlotOptions
         {
             Bar = new PlotOptionsBar { ColumnWidth = "60%", BorderRadius = 4, BorderRadiusApplication = BorderRadiusApplication.End },
         };
-        _options.Xaxis = new XAxis { Type = XAxisType.Datetime, Labels = new XAxisLabels { DatetimeUTC = false, Format = "d MMM" } };
-        _options.Tooltip!.X = new TooltipX { Format = "'Week of' d MMM" };
-        _options.Yaxis = [new YAxis { DecimalsInFloat = 0, Labels = new YAxisLabels { Formatter = "function(v){ return v >= 1000 ? (v/1000).toFixed(1).replace(/\\.0$/,'') + 'k' : v }" } }];
+        _options.Xaxis = new XAxis { Type = XAxisType.Datetime, Labels = new XAxisLabels { DatetimeUTC = false, Format = "dd.MM." } };
+        _options.Tooltip!.X = new TooltipX { Format = "'Woche ab' dd.MM." };
+        // Values are in tonnes (or 1000 lb) so no JS label formatter is needed: the CSP forbids eval.
+        _options.Yaxis = [new YAxis { DecimalsInFloat = 1, Title = new AxisTitle { Text = ThousandLabel } }];
     }
 }

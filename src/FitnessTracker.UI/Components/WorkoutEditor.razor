@@ -9,24 +9,24 @@
     <section class="card exercise-card" @key="we.Id">
         <div class="exercise-head">
             <div class="list-main">
-                <h3>@(ex?.Name ?? "Unknown exercise")</h3>
+                <h3>@(ex?.Name ?? "Unbekannte Übung")</h3>
             </div>
-            <button class="icon-btn" aria-label="Move up" @onclick="() => Workouts.MoveExerciseAsync(Workout, we, -1)"><Icon Name="up" Size="20" /></button>
-            <button class="icon-btn" aria-label="Move down" @onclick="() => Workouts.MoveExerciseAsync(Workout, we, 1)"><Icon Name="down" Size="20" /></button>
-            <button class="icon-btn danger" aria-label="Remove exercise" @onclick="() => RemoveExerciseAsync(we, ex)"><Icon Name="trash" Size="20" /></button>
+            <button class="icon-btn" aria-label="Nach oben" @onclick="() => Workouts.MoveExerciseAsync(Workout, we, -1)"><Icon Name="up" Size="20" /></button>
+            <button class="icon-btn" aria-label="Nach unten" @onclick="() => Workouts.MoveExerciseAsync(Workout, we, 1)"><Icon Name="down" Size="20" /></button>
+            <button class="icon-btn danger" aria-label="Übung entfernen" @onclick="() => RemoveExerciseAsync(we, ex)"><Icon Name="trash" Size="20" /></button>
         </div>
         @if (_lastSessions.TryGetValue(we.ExerciseId, out var last) && last is not null)
         {
-            <p class="last-time">Last (@Format.ShortDate(last.Date)): @string.Join(" · ", last.Sets.Select(s => Format.Set(s.WeightKg, s.Reps, State.Unit)))</p>
+            <p class="last-time">Zuletzt (@Format.ShortDate(last.Date)): @string.Join(" · ", last.Sets.Select(s => Format.Set(s.WeightKg, s.Reps, State.Unit)))</p>
         }
         else
         {
-            <p class="last-time">First time — have fun!</p>
+            <p class="last-time">Zum ersten Mal – viel Spaß!</p>
         }
 
         @if (we.Sets.Count > 0)
         {
-            <div class="set-header"><span class="center">Set</span><span class="center">@State.UnitLabel</span><span class="center">Reps</span><span></span></div>
+            <div class="set-header"><span class="center">Satz</span><span class="center">@State.UnitLabel</span><span class="center">Wdh.</span><span></span></div>
         }
         @{ var i = 1; }
         @foreach (var set in we.OrderedSets.ToList())
@@ -35,20 +35,20 @@
             var error = _errors.GetValueOrDefault(set.Id);
             <div class="set-row" @key="set.Id">
                 <span class="set-index">@index</span>
-                <NumberStepper Label="@($"{ex?.Name} set {index} weight")" AllowDecimals="true" Step="@UnitConverter.Increment(State.Unit)"
+                <NumberStepper Label="@($"{ex?.Name} Satz {index} Gewicht")" AllowDecimals="true" Step="@UnitConverter.Increment(State.Unit)"
                                Value="@UnitConverter.Display(set.WeightKg, State.Unit)" Invalid="@(error is not null)"
                                ValueChanged="v => UpdateAsync(set, UnitConverter.ToKg(v, State.Unit), set.Reps, set.Rpe)" />
-                <NumberStepper Label="@($"{ex?.Name} set {index} reps")" Step="1" Min="1" Value="@set.Reps" Invalid="@(error is not null)"
+                <NumberStepper Label="@($"{ex?.Name} Satz {index} Wiederholungen")" Step="1" Min="1" Value="@set.Reps" Invalid="@(error is not null)"
                                ValueChanged="v => UpdateAsync(set, set.WeightKg, (int)v, set.Rpe)" />
-                <button class="icon-btn danger" aria-label="@($"Delete {ex?.Name} set {index}")" @onclick="() => RemoveSetAsync(we, set)"><Icon Name="x" Size="20" /></button>
+                <button class="icon-btn danger" aria-label="@($"{ex?.Name} Satz {index} löschen")" @onclick="() => RemoveSetAsync(we, set)"><Icon Name="x" Size="20" /></button>
                 @if (showRpe)
                 {
                     <span></span>
                     <div class="set-rpe-row">
-                        <select class="rpe-select" aria-label="@($"{ex?.Name} set {index} RPE")" value="@(set.Rpe?.ToString("0.#", CultureInfo.InvariantCulture) ?? "")"
+                        <select class="rpe-select" aria-label="@($"{ex?.Name} Satz {index} RPE")" value="@(set.Rpe?.ToString("0.#", CultureInfo.InvariantCulture) ?? "")"
                                 @onchange="e => UpdateAsync(set, set.WeightKg, set.Reps, ParseRpe(e.Value))">
                             <option value="">RPE –</option>
-                            @foreach (var r in RpeOptions) { <option value="@r.ToString("0.#", CultureInfo.InvariantCulture)">RPE @r.ToString("0.#", CultureInfo.InvariantCulture)</option> }
+                            @foreach (var r in RpeOptions) { <option value="@r.ToString("0.#", CultureInfo.GetCultureInfo("de-DE"))">RPE @r.ToString("0.#", CultureInfo.GetCultureInfo("de-DE"))</option> }
                         </select>
                     </div>
                 }
@@ -56,19 +56,19 @@
             </div>
         }
         <div class="set-actions">
-            <button class="btn" @onclick="() => Workouts.AddSetAsync(Workout, we)"><Icon Name="plus" Size="18" /> Add set</button>
-            <button class="btn" @onclick="() => Workouts.CopyLastSetAsync(Workout, we)" disabled="@(we.Sets.Count == 0)"><Icon Name="copy" Size="18" /> Copy last</button>
+            <button class="btn" @onclick="() => Workouts.AddSetAsync(Workout, we)"><Icon Name="plus" Size="18" /> Satz</button>
+            <button class="btn" @onclick="() => Workouts.CopyLastSetAsync(Workout, we)" disabled="@(we.Sets.Count == 0)"><Icon Name="copy" Size="18" /> Kopieren</button>
         </div>
         @if (!showRpe)
         {
-            <button class="btn btn-sm btn-ghost" style="margin-top:8px;border:none" @onclick="() => _rpeVisible.Add(we.Id)">+ Track RPE</button>
+            <button class="btn btn-sm btn-ghost" style="margin-top:8px;border:none" @onclick="() => _rpeVisible.Add(we.Id)">+ RPE erfassen</button>
         }
     </section>
 }
 
 @if (Workout.Exercises.Count == 0)
 {
-    <p class="empty">No exercises yet. Tap <strong>Add exercise</strong> to begin.</p>
+    <p class="empty">Noch keine Übungen. Tippe auf <strong>Übung</strong>, um loszulegen.</p>
 }
 
 <ConfirmDialog @ref="_confirm" />
@@ -130,7 +130,7 @@
     private async Task RemoveExerciseAsync(WorkoutExercise we, Exercise? ex)
     {
         if (we.Sets.Count > 0 &&
-            !await _confirm.AskAsync($"Remove {ex?.Name ?? "exercise"}?", $"Its {we.Sets.Count} set(s) will be deleted.", "Remove", danger: true))
+            !await _confirm.AskAsync($"{ex?.Name ?? "Übung"} entfernen?", $"Ihre {we.Sets.Count} Sätze werden gelöscht.", "Entfernen", danger: true))
             return;
         await Workouts.RemoveExerciseAsync(Workout, we);
     }

@@ -8,7 +8,7 @@ export function applyTheme(pref) {
     else delete root.dataset.theme;
     const dark = pref === 'dark' || (pref !== 'light' && darkQuery.matches);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#0b0b0b' : '#f9f9f9');
+    if (meta) meta.setAttribute('content', dark ? '#0E0F0C' : '#F3F4EF');
     return dark;
 }
 
