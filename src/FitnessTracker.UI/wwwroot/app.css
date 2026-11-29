@@ -358,3 +358,32 @@ details > summary { cursor: pointer; color: var(--text-2); font-size: .85rem; mi
 .goal-current { color: var(--text); }
 .stat-button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; color: inherit; font: inherit; }
 .stat-button.selected { border-color: var(--accent); }
+
+/* ===== Week strip, calendar, muscles ===== */
+.week-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.week-name { display: block; font-size: .7rem; color: var(--text-2); margin-bottom: 6px; }
+.week-name.today { color: var(--text); font-weight: 700; }
+.week-box { display: block; height: 30px; border-radius: 4px; background: var(--surface-2); }
+.week-box.on { background: var(--accent); }
+.week-box.today { background: transparent; border: 2px dashed var(--surface-3); }
+.month-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.month-dow { font-size: .7rem; color: var(--text-2); padding: 4px 0; }
+.month-day { position: relative; display: grid; place-items: center; height: 40px; border-radius: 4px; font-variant-numeric: tabular-nums; color: var(--text); font-size: .9rem; }
+.month-day.out { color: var(--text-3); }
+.month-day.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.month-day.on.out { opacity: .55; }
+.month-day.today { border: 2px dashed var(--surface-3); }
+.month-count { position: absolute; top: 2px; right: 4px; font-size: .62rem; }
+.muscle-grid { display: grid; grid-template-columns: 78px minmax(0, 1fr) 28px; gap: 9px 8px; align-items: center; font-size: .85rem; }
+.muscle-bar { height: 8px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+.muscle-bar > div { height: 100%; background: var(--accent); border-radius: 2px; }
+.muscle-bar > div.low { background: var(--low); }
+.muscle-num { text-align: right; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.low-text { color: var(--low); font-weight: 600; }
+.delta-up { color: var(--good); font-weight: 600; }
+.delta-down { color: var(--low); font-weight: 600; }
+.review-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: inherit; border-color: var(--accent); }
+.review-title { margin: 2px 0 2px; font-size: 1.5rem; font-weight: 800; }
+.eyebrow { margin: 0; }
+a.link-btn { display: block; text-align: center; margin-top: -4px; }

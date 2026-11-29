@@ -2,14 +2,27 @@
 @inject WorkoutService Workouts
 @inject ExerciseService ExerciseService
 @inject AppState State
+@inject NavigationManager Nav
 
 <PageTitle>Verlauf</PageTitle>
 <div class="page">
     <PageHeader Title="Verlauf" Subtitle="@(_history is null ? null : Format.Plural(_history.Count, "Training", "Trainings"))" />
 
+    <div class="segmented" role="tablist">
+        <button role="tab" aria-selected="@Aria(!CalendarView)" class="@(!CalendarView ? "active" : "")" @onclick="() => SetView(false)">Liste</button>
+        <button role="tab" aria-selected="@Aria(CalendarView)" class="@(CalendarView ? "active" : "")" @onclick="() => SetView(true)">Kalender</button>
+    </div>
+
     @if (_history is null)
     {
         <div class="spinner"></div>
+    }
+    else if (CalendarView)
+    {
+        <section class="card">
+            <MonthCalendar Workouts="_history" Year="_year" Month="_month" Today="DateOnly.FromDateTime(DateTime.Now)"
+                           OnMonthChanged="m => { _year = m.Year; _month = m.Month; }" />
+        </section>
     }
     else if (_history.Count == 0)
     {
@@ -45,6 +58,14 @@
 </div>
 
 @code {
+    [SupplyParameterFromQuery(Name = "ansicht")] public string? View { get; set; }
+
+    private bool CalendarView => View == "kalender";
+    private int _year = DateTime.Now.Year, _month = DateTime.Now.Month;
+
+    private void SetView(bool calendar) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("ansicht", calendar ? "kalender" : null), replace: true);
+
     private IReadOnlyList<Workout>? _history;
     private Dictionary<Guid, string> _names = new();
 

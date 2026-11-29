@@ -1,0 +1,28 @@
+@* Mon–Sun of the current week; trained days filled, today outlined. *@
+<div class="week-strip" role="list" aria-label="Trainingstage dieser Woche">
+    @for (var i = 0; i < 7; i++)
+    {
+        var day = _monday.AddDays(i);
+        var trained = _days.Contains(day);
+        var isToday = day == Today;
+        <div class="week-day" role="listitem" aria-label="@($"{Names[i]}: {(trained ? "trainiert" : "kein Training")}")">
+            <span class="week-name @(isToday ? "today" : "")">@Names[i]</span>
+            <span class="week-box @(trained ? "on" : "") @(isToday && !trained ? "today" : "")"></span>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Workout> Workouts { get; set; } = [];
+    [Parameter, EditorRequired] public DateOnly Today { get; set; }
+
+    private static readonly string[] Names = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+    private DateOnly _monday;
+    private HashSet<DateOnly> _days = new();
+
+    protected override void OnParametersSet()
+    {
+        _monday = DateHelpers.StartOfWeek(Today);
+        _days = Workouts.Where(w => w.IsCompleted).Select(w => w.Date).Where(d => d >= _monday && d < _monday.AddDays(7)).ToHashSet();
+    }
+}

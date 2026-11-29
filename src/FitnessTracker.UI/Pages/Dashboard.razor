@@ -1,13 +1,20 @@
 @page "/"
 @inject WorkoutService Workouts
 @inject ExerciseService ExerciseService
+@inject TemplateService Templates
+@inject GoalService GoalSvc
 @inject AppState State
+@inject NavigationManager Nav
 
 <PageTitle>Fit-Tracker</PageTitle>
 <div class="page">
-    <PageHeader Title="@Greeting" Subtitle="@Format.LongDate(DateTime.Now)">
-        <Actions><a class="icon-btn" href="settings" aria-label="Einstellungen"><Icon Name="settings" /></a></Actions>
-    </PageHeader>
+    <header class="page-header">
+        <div class="page-header-title">
+            <p class="eyebrow">@Format.LongDate(DateTime.Now)</p>
+            <h1 tabindex="-1">@(_active is null ? "Bereit?" : "Weiter geht's")</h1>
+        </div>
+        <div class="page-header-actions"><a class="icon-btn" href="settings" aria-label="Einstellungen"><Icon Name="settings" /></a></div>
+    </header>
 
     @if (_workouts is null)
     {
@@ -17,9 +24,24 @@
     {
         @if (_active is not null)
         {
-            <a class="btn btn-primary btn-lg btn-block" href="workout">
-                <Icon Name="dumbbell" /> Training fortsetzen · @_active.AllSets.Count() Sätze
+            <a class="btn btn-primary btn-lg btn-block start-next" href="workout">
+                <span class="start-next-text">
+                    <span>Training fortsetzen</span>
+                    <span class="start-next-sub">@Format.Plural(_active.AllSets.Count(s => s.IsCompleted), "Satz", "Sätze") abgehakt</span>
+                </span>
+                <Icon Name="chevron-right" Size="26" />
             </a>
+        }
+        else if (_next is not null)
+        {
+            <button class="btn btn-primary btn-lg btn-block start-next" @onclick="StartNextAsync">
+                <span class="start-next-text">
+                    <span>@_next.Name starten</span>
+                    <span class="start-next-sub">Plan · @Format.Plural(_next.Exercises.Count, "Übung", "Übungen")</span>
+                </span>
+                <Icon Name="chevron-right" Size="26" />
+            </button>
+            <a class="link-btn center" href="workout">Anderen Plan oder leeres Training</a>
         }
         else
         {
@@ -28,39 +50,59 @@
 
         <div class="grid-3">
             <div class="stat">
-                <div class="stat-label"><Icon Name="calendar" Size="16" /> Woche</div>
-                <div class="stat-value num">@_thisWeek</div>
-                <div class="muted small">@(_thisWeek == 1 ? "Training" : "Trainings")</div>
+                <div class="stat-label">Woche</div>
+                <div class="stat-value">@_thisWeek@if (_weeklyTarget is { } t) {<span class="stat-unit">/@t</span>}</div>
             </div>
             <div class="stat">
-                <div class="stat-label"><Icon Name="flame" Size="16" /> Serie</div>
-                <div class="stat-value num">@_streak</div>
-                <div class="muted small">@(_streak == 1 ? "Woche" : "Wochen")</div>
+                <div class="stat-label">Serie</div>
+                <div class="stat-value">@_streak<span class="stat-unit">Wo</span></div>
             </div>
             <div class="stat">
-                <div class="stat-label"><Icon Name="chart" Size="16" /> Volumen</div>
-                <div class="stat-value num">@Format.Volume(_weeks[^1].Total, State.Unit)</div>
-                <div class="muted small">@State.UnitLabel diese Woche</div>
+                <div class="stat-label">Volumen</div>
+                <div class="stat-value">@Format.Decimal(UnitConverter.FromKg(_weeks[^1].Total, State.Unit) / 1000m)<span class="stat-unit">@(State.Unit == WeightUnit.Kg ? "t" : "k lb")</span></div>
             </div>
         </div>
+
+        <section class="card">
+            <div class="card-head">
+                <h2>Diese Woche</h2>
+                <a class="small" href="history?ansicht=kalender">Kalender</a>
+            </div>
+            <WeekStrip Workouts="_workouts" Today="_today" />
+        </section>
+
+        @if (_today.Day <= 7 && _lastMonth is { Workouts: > 0 } lm)
+        {
+            <a class="card review-card" href="rueckblick/@($"{lm.Year:0000}-{lm.Month:00}")">
+                <div>
+                    <p class="eyebrow">Monatsrückblick</p>
+                    <p class="display review-title">Dein @Format.MonthYear(lm.Year, lm.Month)</p>
+                    <p class="muted small">@Format.Plural(lm.Workouts, "Training", "Trainings") · @Format.Plural(lm.Records.Count, "Rekord", "Rekorde")</p>
+                </div>
+                <Icon Name="chevron-right" />
+            </a>
+        }
 
         @if (!_workouts.Any(w => w.IsCompleted))
         {
             <div class="card stack">
                 <h2>Willkommen</h2>
-                <p class="muted">Logge dein erstes Training – danach erscheinen hier Rekorde, Serie und Fortschritt.
-                    Alles wird nur auf diesem Gerät gespeichert. Mach ab und zu ein Backup unter Mehr → Einstellungen.</p>
+                <p class="muted">Leg unter <a href="plaene">Mehr → Pläne</a> deine Trainingspläne an oder starte einfach ein leeres Training.
+                    Rekorde, Serie und Fortschritt erscheinen hier, sobald du trainiert hast.
+                    Alles bleibt nur auf diesem Gerät – mach ab und zu ein Backup unter Mehr → Einstellungen.</p>
             </div>
         }
         else
         {
-            <section class="card">
-                <div class="card-head">
-                    <h2>Wochenvolumen</h2>
-                    <a class="small" href="progress?tab=volume">Details</a>
-                </div>
-                <WeeklyVolumeChart Weeks="_weeks" />
-            </section>
+            @if (_goals.Count > 0)
+            {
+                <section class="card">
+                    <div class="card-head"><h2>Ziele</h2><a class="small" href="ziele">Alle</a></div>
+                    @foreach (var g in _goals) { <GoalBar Item="g" ExerciseName="@(g.Goal.ExerciseId is { } id ? Name(id) : null)" /> }
+                </section>
+            }
+
+            <MuscleOverviewCard Loads="_muscles" />
 
             @if (NeedsBackup)
             {
@@ -76,11 +118,11 @@
             {
                 <section class="card">
                     <div class="card-head"><h2>Plateaus</h2><span class="badge badge-warning"><Icon Name="alert" Size="14" /> @_stagnant.Count</span></div>
-                    <p class="muted small" style="margin-bottom:8px">Kein e1RM-Fortschritt in den letzten @StagnationDetector.DefaultWindow Einheiten:</p>
-                    <ul class="list" style="border:none">
+                    <p class="muted small" style="margin-bottom: 8px">Kein e1RM-Fortschritt in den letzten @StagnationDetector.DefaultWindow Einheiten:</p>
+                    <ul class="list" style="border: none">
                         @foreach (var id in _stagnant)
                         {
-                            <li><a class="list-row" style="padding:8px 0;min-height:0" href="progress?exercise=@id">
+                            <li><a class="list-row" style="padding: 8px 0; min-height: 0" href="progress?exercise=@id">
                                 <div class="list-main list-title">@Name(id)</div><Icon Name="chevron-right" Class="muted" />
                             </a></li>
                         }
@@ -96,10 +138,10 @@
                 }
                 else
                 {
-                    <ul class="list" style="border:none">
+                    <ul class="list" style="border: none">
                         @foreach (var pr in _prs)
                         {
-                            <li><a class="list-row" style="padding:8px 0;min-height:0" href="progress?exercise=@pr.ExerciseId">
+                            <li><a class="list-row" style="padding: 8px 0; min-height: 0" href="progress?exercise=@pr.ExerciseId">
                                 <div class="list-main">
                                     <div class="list-title">@Name(pr.ExerciseId)</div>
                                     <div class="muted small">@Format.RecordLabel(pr.Type) · @Format.ShortDate(pr.Set.Date)</div>
@@ -110,6 +152,14 @@
                     </ul>
                 }
             </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <h2>Wochenvolumen</h2>
+                    <a class="small" href="progress?tab=volume">Details</a>
+                </div>
+                <WeeklyVolumeChart Weeks="_weeks" />
+            </section>
         }
     }
 </div>
@@ -117,36 +167,37 @@
 @code {
     private IReadOnlyList<Workout>? _workouts;
     private Workout? _active;
+    private WorkoutTemplate? _next;
     private Dictionary<Guid, string> _names = new();
     private IReadOnlyList<WeeklyVolume> _weeks = [];
     private List<PersonalRecordEvent> _prs = [];
     private IReadOnlyList<Guid> _stagnant = [];
+    private IReadOnlyList<RegionLoad> _muscles = [];
+    private List<GoalWithStatus> _goals = [];
+    private MonthSummary? _lastMonth;
+    private DateOnly _today;
     private int _thisWeek, _streak;
-
-    private static string Greeting
-    {
-        get
-        {
-            var hour = DateTime.Now.Hour;
-            if (hour >= 18) return "Guten Abend";
-            if (hour >= 12) return "Guten Tag";
-            if (hour >= 5) return "Guten Morgen";
-            return "Gute Nacht";
-        }
-    }
+    private int? _weeklyTarget;
 
     protected override async Task OnInitializedAsync()
     {
         var exercises = await ExerciseService.GetAllAsync(includeArchived: true);
         _names = exercises.ToDictionary(e => e.Id, e => e.Name);
         var workouts = await Workouts.GetAllAsync();
-        var today = Workouts.Today;
+        _today = Workouts.Today;
         _active = workouts.Where(w => !w.IsCompleted).MaxBy(w => w.StartedAt);
-        _thisWeek = ConsistencyAnalyzer.WorkoutsInWeek(workouts, today);
-        _streak = ConsistencyAnalyzer.WeeklyStreak(workouts, today);
-        _weeks = VolumeAnalyzer.WeeklyVolumeByMuscleGroup(workouts, exercises, today, 8);
+        _next = State.Settings.PlanMode == PlanMode.Rotation ? await Templates.GetNextInRotationAsync() : null;
+        _thisWeek = ConsistencyAnalyzer.WorkoutsInWeek(workouts, _today);
+        _streak = ConsistencyAnalyzer.WeeklyStreak(workouts, _today);
+        _weeks = VolumeAnalyzer.WeeklyVolumeByMuscleGroup(workouts, exercises, _today, 8);
         _prs = PersonalRecordAnalyzer.GetRecordEvents(workouts).Take(5).ToList();
         _stagnant = StagnationDetector.StagnantExercises(workouts);
+        _muscles = MuscleOverview.ForWeek(workouts, exercises, _today);
+        var allGoals = await GoalSvc.GetWithStatusAsync();
+        _weeklyTarget = allGoals.FirstOrDefault(g => g.Goal.Type == GoalType.WorkoutsPerWeek) is { } wg ? (int)wg.Goal.TargetValue : null;
+        _goals = allGoals.Where(g => g.Goal.Type != GoalType.WorkoutsPerWeek && !g.Status.Reached).Take(2).ToList();
+        var prev = new DateOnly(_today.Year, _today.Month, 1).AddMonths(-1);
+        _lastMonth = MonthlyReview.For(workouts, exercises, prev.Year, prev.Month);
         _workouts = workouts;
     }
 
@@ -155,4 +206,10 @@
         (State.Settings.LastBackupAt is not { } last || (DateTime.Now - last).TotalDays > 14);
 
     private string Name(Guid id) => _names.GetValueOrDefault(id, "Unbekannt");
+
+    private async Task StartNextAsync()
+    {
+        await Templates.StartAsync(_next!.Id);
+        Nav.NavigateTo("workout");
+    }
 }

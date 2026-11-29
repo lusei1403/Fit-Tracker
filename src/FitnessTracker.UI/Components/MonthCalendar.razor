@@ -1,0 +1,47 @@
+@* Month grid; training days are marked and link to the workout. *@
+<div class="month-head">
+    <button class="icon-btn" aria-label="Vorheriger Monat" @onclick="() => Shift(-1)"><Icon Name="chevron-left" /></button>
+    <h2>@Format.MonthYear(Year, Month)</h2>
+    <button class="icon-btn" aria-label="Nächster Monat" @onclick="() => Shift(1)"><Icon Name="chevron-right" /></button>
+</div>
+<div class="month-grid">
+    @foreach (var n in new[] { "Mo", "Di", "Mi", "Do", "Fr", "Sa", "So" }) { <span class="month-dow">@n</span> }
+    @foreach (var d in _days)
+    {
+        var today = d.Date == Today;
+        @if (d.WorkoutIds.Count > 0)
+        {
+            <a class="month-day on @(d.InMonth ? "" : "out")" href="history/@d.WorkoutIds[0]"
+               aria-label="@($"{d.Date.ToString("d. MMMM", System.Globalization.CultureInfo.GetCultureInfo("de-DE"))}: {Format.Plural(d.WorkoutIds.Count, "Training", "Trainings")}")">
+                @d.Date.Day
+                @if (d.WorkoutIds.Count > 1) { <span class="month-count">@d.WorkoutIds.Count</span> }
+            </a>
+        }
+        else
+        {
+            <span class="month-day @(d.InMonth ? "" : "out") @(today ? "today" : "")">@d.Date.Day</span>
+        }
+    }
+</div>
+<p class="muted small" style="margin-top: 10px">
+    @Format.Plural(_days.Where(d => d.InMonth).Sum(d => d.WorkoutIds.Count), "Training", "Trainings") ·
+    <a href="rueckblick/@($"{Year:0000}-{Month:00}")">Monatsrückblick</a>
+</p>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Workout> Workouts { get; set; } = [];
+    [Parameter] public int Year { get; set; }
+    [Parameter] public int Month { get; set; }
+    [Parameter] public DateOnly Today { get; set; }
+    [Parameter] public EventCallback<(int Year, int Month)> OnMonthChanged { get; set; }
+
+    private IReadOnlyList<CalendarDay> _days = [];
+
+    protected override void OnParametersSet() => _days = CalendarMonth.Build(Workouts, Year, Month);
+
+    private Task Shift(int delta)
+    {
+        var d = new DateOnly(Year, Month, 1).AddMonths(delta);
+        return OnMonthChanged.InvokeAsync((d.Year, d.Month));
+    }
+}
