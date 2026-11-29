@@ -1,0 +1,46 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject AppState State
+
+<div class="app-shell">
+    <main class="app-main">
+        @if (State.IsInitialized)
+        {
+            <ErrorBoundary @ref="_boundary">
+                <ChildContent>@Body</ChildContent>
+                <ErrorContent Context="ex">
+                    <div class="page">
+                        <div class="card error-card">
+                            <h2>Something went wrong</h2>
+                            <p class="muted">@ex.Message</p>
+                            <button class="btn btn-primary" @onclick="Recover">Try again</button>
+                        </div>
+                    </div>
+                </ErrorContent>
+            </ErrorBoundary>
+        }
+        else
+        {
+            <div class="splash"><div class="spinner" aria-label="Loading"></div></div>
+        }
+    </main>
+    <BottomNav />
+</div>
+
+@code {
+    private ErrorBoundary? _boundary;
+
+    protected override async Task OnInitializedAsync()
+    {
+        State.Changed += OnChanged;
+        await State.InitializeAsync();
+    }
+
+    protected override void OnParametersSet() => _boundary?.Recover();
+
+    private void Recover() => _boundary?.Recover();
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => State.Changed -= OnChanged;
+}

@@ -1,0 +1,10 @@
+@if (Errors is { Count: > 0 })
+{
+    <div class="alert alert-error" role="alert">
+        @foreach (var e in Errors) { <div>@e</div> }
+    </div>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<string>? Errors { get; set; }
+}

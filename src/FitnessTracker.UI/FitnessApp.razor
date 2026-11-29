@@ -1,0 +1,13 @@
+@* Root component shared by all hosts (browser PWA today, MAUI Blazor Hybrid later). *@
+<Router AppAssembly="@typeof(FitnessApp).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <PageTitle>Not found</PageTitle>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <div class="page"><h1>Not found</h1><p class="muted">There's nothing here.</p><a href="">Go home</a></div>
+        </LayoutView>
+    </NotFound>
+</Router>

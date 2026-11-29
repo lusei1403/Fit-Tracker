@@ -1,0 +1,64 @@
+@page "/exercises"
+@inject ExerciseService ExerciseService
+
+<PageTitle>Exercises</PageTitle>
+<div class="page">
+    <PageHeader Title="Exercises" BackHref="more">
+        <Actions>
+            <a class="btn btn-primary btn-sm" href="exercises/new"><Icon Name="plus" Size="18" /> New</a>
+        </Actions>
+    </PageHeader>
+
+    <div class="search">
+        <Icon Name="search" Size="18" />
+        <input type="search" placeholder="Search exercises" @bind="_query" @bind:event="oninput" aria-label="Search exercises" />
+    </div>
+    <div class="chips" role="group" aria-label="Filter by muscle group">
+        <button class="chip @(_muscle is null ? "active" : "")" @onclick="() => _muscle = null">All</button>
+        @foreach (var m in Enum.GetValues<MuscleGroup>())
+        {
+            <button class="chip @(_muscle == m ? "active" : "")" @onclick="() => _muscle = m">@Format.Enum(m)</button>
+        }
+    </div>
+
+    @if (_all is null)
+    {
+        <div class="spinner"></div>
+    }
+    else
+    {
+        <ul class="list">
+            @foreach (var e in Filtered)
+            {
+                <li>
+                    <a class="list-row" href="exercises/@e.Id">
+                        <div class="list-main">
+                            <div class="list-title">@e.Name @if (e.IsArchived) { <span class="badge">Archived</span> }</div>
+                            <div class="muted small">@Format.Enum(e.MuscleGroup) · @e.Equipment</div>
+                        </div>
+                        <Icon Name="chevron-right" Class="muted" />
+                    </a>
+                </li>
+            }
+        </ul>
+        @if (!Filtered.Any()) { <p class="empty">No exercises match.</p> }
+        <label class="toggle-row">
+            <input type="checkbox" @bind="_showArchived" /> Show archived
+        </label>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<Exercise>? _all;
+    private string _query = "";
+    private MuscleGroup? _muscle;
+    private bool _showArchived;
+
+    private IEnumerable<Exercise> Filtered => (_all ?? [])
+        .Where(e => _showArchived || !e.IsArchived)
+        .Where(e => _muscle is null || e.MuscleGroup == _muscle)
+        .Where(e => string.IsNullOrWhiteSpace(_query) || e.Name.Contains(_query.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync() =>
+        _all = await ExerciseService.GetAllAsync(includeArchived: true);
+}

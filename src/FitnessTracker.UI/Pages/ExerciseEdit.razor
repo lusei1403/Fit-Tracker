@@ -1,0 +1,108 @@
+@page "/exercises/new"
+@page "/exercises/{Id:guid}"
+@inject ExerciseService ExerciseService
+@inject NavigationManager Nav
+
+<PageTitle>@(IsNew ? "New exercise" : "Edit exercise")</PageTitle>
+<div class="page">
+    <PageHeader Title="@(IsNew ? "New exercise" : "Edit exercise")" BackHref="exercises" />
+
+    @if (_exercise is null)
+    {
+        <p class="empty">@(_notFound ? "Exercise not found." : "Loading…")</p>
+    }
+    else
+    {
+        <form class="card form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+            <label class="field">
+                <span>Name</span>
+                <input class="input" @bind="_exercise.Name" maxlength="@Limits.MaxExerciseNameLength" required autocomplete="off" />
+            </label>
+            <label class="field">
+                <span>Muscle group</span>
+                <select class="input" @bind="_exercise.MuscleGroup">
+                    @foreach (var m in Enum.GetValues<MuscleGroup>()) { <option value="@m">@Format.Enum(m)</option> }
+                </select>
+            </label>
+            <label class="field">
+                <span>Equipment</span>
+                <select class="input" @bind="_exercise.Equipment">
+                    @foreach (var eq in Enum.GetValues<Equipment>()) { <option value="@eq">@eq</option> }
+                </select>
+            </label>
+            <ErrorList Errors="_errors" />
+            <button type="submit" class="btn btn-primary btn-block">Save</button>
+        </form>
+
+        @if (!IsNew)
+        {
+            <div class="card stack">
+                <p class="muted small">Used in @_usage workout(s).</p>
+                <button class="btn btn-ghost btn-block" @onclick="ToggleArchiveAsync">
+                    <Icon Name="archive" Size="18" /> @(_exercise.IsArchived ? "Restore exercise" : "Archive exercise")
+                </button>
+                @if (_usage == 0)
+                {
+                    <button class="btn btn-danger-ghost btn-block" @onclick="DeleteAsync"><Icon Name="trash" Size="18" /> Delete exercise</button>
+                }
+            </div>
+        }
+    }
+</div>
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+
+    private bool IsNew => Id is null;
+    private Exercise? _exercise;
+    private bool _notFound;
+    private int _usage;
+    private IReadOnlyList<string>? _errors;
+    private ConfirmDialog _confirm = default!;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsNew)
+        {
+            _exercise = new Exercise { MuscleGroup = MuscleGroup.Chest, Equipment = Equipment.Barbell };
+            return;
+        }
+        _exercise = await ExerciseService.GetAsync(Id!.Value);
+        _notFound = _exercise is null;
+        if (_exercise is not null) _usage = await ExerciseService.UsageCountAsync(_exercise.Id);
+    }
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            await ExerciseService.SaveAsync(_exercise!);
+            Nav.NavigateTo("exercises");
+        }
+        catch (ValidationException ex)
+        {
+            _errors = ex.Errors;
+        }
+    }
+
+    private async Task ToggleArchiveAsync()
+    {
+        await ExerciseService.SetArchivedAsync(_exercise!.Id, !_exercise.IsArchived);
+        Nav.NavigateTo("exercises");
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (!await _confirm.AskAsync($"Delete {_exercise!.Name}?", "This cannot be undone.", "Delete", danger: true)) return;
+        try
+        {
+            await ExerciseService.DeleteAsync(_exercise.Id);
+            Nav.NavigateTo("exercises");
+        }
+        catch (ValidationException ex)
+        {
+            _errors = ex.Errors;
+        }
+    }
+}
