@@ -8,7 +8,7 @@ The app works but looks generic and lacks what a "real" gym tracker offers. The 
 phone at the gym) wants:
 
 1. A distinctive look: direction **A "Eisen"** from the design canvas
-   ((link removed)). That means dark first, condensed uppercase display type, big
+   (design canvas, not part of this repository). That means dark first, condensed uppercase display type, big
    numbers and a neon-lime accent.
 2. A **German** UI.
 3. Ten features: rest timer, workout plans, set check-off and set types, plate calculator, progression tip,
