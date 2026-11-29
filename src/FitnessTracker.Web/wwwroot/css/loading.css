@@ -1,0 +1,12 @@
+/* Boot screen shown while the .NET runtime downloads (first visit) or starts. */
+.boot { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+.boot-logo { width: 72px; height: 72px; border-radius: 18px; background: url('../icon-192.png') center / cover; }
+.boot-bar { width: 160px; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.boot-bar-fill { height: 100%; background: var(--accent); width: var(--blazor-load-percentage, 10%); transition: width .2s; }
+
+#blazor-error-ui {
+    display: none; position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 100;
+    padding: 12px 16px; border-radius: 12px; background: var(--danger); color: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.25);
+}
+#blazor-error-ui a { color: #fff; font-weight: 600; margin-left: 12px; }
+#blazor-error-ui .dismiss { float: right; cursor: pointer; }
