@@ -2,27 +2,40 @@
 @inject WorkoutService Workouts
 @inject ExerciseService ExerciseService
 @inject AppState State
+@inject NavigationManager Nav
 
-<PageTitle>History</PageTitle>
+<PageTitle>Verlauf</PageTitle>
 <div class="page">
-    <PageHeader Title="History" Subtitle="@(_history is null ? null : $"{_history.Count} workout(s)")" />
+    <PageHeader Title="Verlauf" Subtitle="@(_history is null ? null : Format.Plural(_history.Count, "Training", "Trainings"))" />
+
+    <div class="segmented" role="tablist">
+        <button role="tab" aria-selected="@Aria(!CalendarView)" class="@(!CalendarView ? "active" : "")" @onclick="() => SetView(false)">Liste</button>
+        <button role="tab" aria-selected="@Aria(CalendarView)" class="@(CalendarView ? "active" : "")" @onclick="() => SetView(true)">Kalender</button>
+    </div>
 
     @if (_history is null)
     {
         <div class="spinner"></div>
     }
+    else if (CalendarView)
+    {
+        <section class="card">
+            <MonthCalendar Workouts="_history" Year="_year" Month="_month" Today="DateOnly.FromDateTime(DateTime.Now)"
+                           OnMonthChanged="m => { _year = m.Year; _month = m.Month; }" />
+        </section>
+    }
     else if (_history.Count == 0)
     {
         <div class="card empty">
-            <p>No workouts yet.</p>
-            <a class="btn btn-primary" href="workout" style="margin-top:12px">Start your first workout</a>
+            <p>Noch keine Trainings.</p>
+            <a class="btn btn-primary" href="workout" style="margin-top:12px">Erstes Training starten</a>
         </div>
     }
     else
     {
         @foreach (var month in _history.GroupBy(w => new DateTime(w.StartedAt.Year, w.StartedAt.Month, 1)))
         {
-            <div class="section-label">@month.Key.ToString("MMMM yyyy", CultureInfo.InvariantCulture)</div>
+            <div class="section-label">@Format.MonthYear(month.Key.Year, month.Key.Month)</div>
             <ul class="list">
                 @foreach (var w in month)
                 {
@@ -33,7 +46,7 @@
                                 <div class="list-sub">@string.Join(", ", w.Exercises.OrderBy(e => e.Order).Select(e => Name(e.ExerciseId)))</div>
                             </div>
                             <div class="list-meta num">
-                                <div>@w.AllSets.Count() sets</div>
+                                <div>@w.AllSets.Count() Sätze</div>
                                 <div>@Format.Volume(VolumeAnalyzer.WorkoutVolume(w), State.Unit) @State.UnitLabel</div>
                             </div>
                         </a>
@@ -45,6 +58,14 @@
 </div>
 
 @code {
+    [SupplyParameterFromQuery(Name = "ansicht")] public string? View { get; set; }
+
+    private bool CalendarView => View == "kalender";
+    private int _year = DateTime.Now.Year, _month = DateTime.Now.Month;
+
+    private void SetView(bool calendar) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("ansicht", calendar ? "kalender" : null), replace: true);
+
     private IReadOnlyList<Workout>? _history;
     private Dictionary<Guid, string> _names = new();
 
@@ -54,5 +75,5 @@
         _history = await Workouts.GetHistoryAsync();
     }
 
-    private string Name(Guid id) => _names.GetValueOrDefault(id, "Unknown");
+    private string Name(Guid id) => _names.GetValueOrDefault(id, "Unbekannt");
 }

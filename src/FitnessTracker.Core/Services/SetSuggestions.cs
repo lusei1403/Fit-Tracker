@@ -3,7 +3,7 @@ using FitnessTracker.Core.Models;
 
 namespace FitnessTracker.Core.Services;
 
-public sealed record SetSuggestion(decimal WeightKg, int Reps, decimal? Rpe);
+public sealed record SetSuggestion(decimal WeightKg, int Reps, decimal? Rpe, SetType Type = SetType.Working);
 
 public static class SetSuggestions
 {
@@ -26,7 +26,7 @@ public static class SetSuggestions
         IEnumerable<Workout> history, Guid currentWorkoutId, WorkoutExercise current, Equipment equipment)
     {
         var index = current.Sets.Count;
-        var last = Sessions.ForExercise(history.Where(w => w.Id != currentWorkoutId), current.ExerciseId).LastOrDefault();
+        var last = Sessions.ForExercise(history.Where(w => w.Id != currentWorkoutId), current.ExerciseId, statsOnly: false).LastOrDefault();
 
         if (last is not null && index < last.Sets.Count)
             return From(last.Sets[index]);
@@ -39,5 +39,5 @@ public static class SetSuggestions
         return new SetSuggestion(DefaultWeightKg(equipment), DefaultReps, null);
     }
 
-    private static SetSuggestion From(SetEntry s) => new(s.WeightKg, s.Reps, s.Rpe);
+    private static SetSuggestion From(SetEntry s) => new(s.WeightKg, s.Reps, s.Rpe, s.Type);
 }

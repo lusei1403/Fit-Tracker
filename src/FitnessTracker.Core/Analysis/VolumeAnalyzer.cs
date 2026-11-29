@@ -10,7 +10,7 @@ public sealed record WeeklyVolume(DateOnly WeekStart, IReadOnlyDictionary<Muscle
 public static class VolumeAnalyzer
 {
     /// <summary>Volume = Σ weight × reps over all sets of a workout.</summary>
-    public static decimal WorkoutVolume(Workout workout) => workout.AllSets.Sum(s => s.Volume);
+    public static decimal WorkoutVolume(Workout workout) => workout.AllSets.Where(s => s.CountsForStats).Sum(s => s.Volume);
 
     /// <summary>
     /// Weekly volume (weight × reps) per muscle group for the <paramref name="weeks"/> weeks ending with
@@ -35,7 +35,7 @@ public static class VolumeAnalyzer
             foreach (var we in w.Exercises)
             {
                 if (!muscleOf.TryGetValue(we.ExerciseId, out var muscle)) continue;
-                var volume = we.Sets.Sum(s => s.Volume);
+                var volume = we.Sets.Where(s => s.CountsForStats).Sum(s => s.Volume);
                 if (volume == 0) continue;
                 bucket[muscle] = bucket.GetValueOrDefault(muscle) + volume;
             }

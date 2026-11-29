@@ -1,20 +1,20 @@
 @page "/exercises"
 @inject ExerciseService ExerciseService
 
-<PageTitle>Exercises</PageTitle>
+<PageTitle>Übungen</PageTitle>
 <div class="page">
-    <PageHeader Title="Exercises" BackHref="more">
+    <PageHeader Title="Übungen" BackHref="more">
         <Actions>
-            <a class="btn btn-primary btn-sm" href="exercises/new"><Icon Name="plus" Size="18" /> New</a>
+            <a class="btn btn-primary btn-sm" href="exercises/new"><Icon Name="plus" Size="18" /> Neu</a>
         </Actions>
     </PageHeader>
 
     <div class="search">
         <Icon Name="search" Size="18" />
-        <input type="search" placeholder="Search exercises" @bind="_query" @bind:event="oninput" aria-label="Search exercises" />
+        <input type="search" placeholder="Übungen suchen" @bind="_query" @bind:event="oninput" aria-label="Übungen suchen" />
     </div>
-    <div class="chips" role="group" aria-label="Filter by muscle group">
-        <button class="chip @(_muscle is null ? "active" : "")" @onclick="() => _muscle = null">All</button>
+    <div class="chips" role="group" aria-label="Nach Muskelgruppe filtern">
+        <button class="chip @(_muscle is null ? "active" : "")" @onclick="() => _muscle = null">Alle</button>
         @foreach (var m in Enum.GetValues<MuscleGroup>())
         {
             <button class="chip @(_muscle == m ? "active" : "")" @onclick="() => _muscle = m">@Format.Enum(m)</button>
@@ -33,17 +33,17 @@
                 <li>
                     <a class="list-row" href="exercises/@e.Id">
                         <div class="list-main">
-                            <div class="list-title">@e.Name @if (e.IsArchived) { <span class="badge">Archived</span> }</div>
-                            <div class="muted small">@Format.Enum(e.MuscleGroup) · @e.Equipment</div>
+                            <div class="list-title">@e.Name @if (e.IsArchived) { <span class="badge">Archiviert</span> }</div>
+                            <div class="muted small">@Format.Enum(e.MuscleGroup) · @Format.Enum(e.Equipment)</div>
                         </div>
                         <Icon Name="chevron-right" Class="muted" />
                     </a>
                 </li>
             }
         </ul>
-        @if (!Filtered.Any()) { <p class="empty">No exercises match.</p> }
+        @if (!Filtered.Any()) { <p class="empty">Keine passenden Übungen.</p> }
         <label class="toggle-row">
-            <input type="checkbox" @bind="_showArchived" /> Show archived
+            <input type="checkbox" @bind="_showArchived" /> Archivierte anzeigen
         </label>
     }
 </div>

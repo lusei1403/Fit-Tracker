@@ -1,3 +1,4 @@
+using System.Globalization;
 using FitnessTracker.Core.Storage;
 using FitnessTracker.UI;
 using FitnessTracker.UI.Services;
@@ -14,9 +15,17 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 builder.Services.AddScoped<IExerciseRepository, IndexedDbExerciseRepository>();
 builder.Services.AddScoped<IWorkoutRepository, IndexedDbWorkoutRepository>();
 builder.Services.AddScoped<ISettingsRepository, IndexedDbSettingsRepository>();
+builder.Services.AddScoped<ITemplateRepository, IndexedDbTemplateRepository>();
+builder.Services.AddScoped<IGoalRepository, IndexedDbGoalRepository>();
+builder.Services.AddScoped<IMeasurementRepository, IndexedDbMeasurementRepository>();
 builder.Services.AddScoped<IFileSaver, BrowserFileSaver>();
 
 builder.Services.AddFitnessTrackerUI();
+
+// German UI: dates like "So., 29. Nov." and decimal commas.
+var german = CultureInfo.GetCultureInfo("de-DE");
+CultureInfo.DefaultThreadCurrentCulture = german;
+CultureInfo.DefaultThreadCurrentUICulture = german;
 
 var host = builder.Build();
 

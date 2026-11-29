@@ -1,0 +1,115 @@
+@page "/koerper"
+@inject MeasurementService Measurements
+@inject AppState State
+
+<PageTitle>Körper</PageTitle>
+<div class="page">
+    <PageHeader Title="Körper" BackHref="more">
+        <Actions><a class="btn btn-primary btn-sm" href="koerper/neu"><Icon Name="plus" Size="18" /> Messen</a></Actions>
+    </PageHeader>
+
+    @if (_all is null)
+    {
+        <div class="spinner"></div>
+    }
+    else if (_all.Count == 0)
+    {
+        <div class="card empty">
+            <p>Noch keine Messungen. Trag dein Gewicht oder deine Umfänge ein, um den Verlauf zu sehen.</p>
+            <a class="btn btn-primary" href="koerper/neu" style="margin-top: 12px">Erste Messung</a>
+        </div>
+    }
+    else
+    {
+        <div class="grid-3">
+            @foreach (var m in Metrics.Where(m => Latest(m) is not null).Take(6))
+            {
+                var latest = Latest(m)!.Value;
+                var change = Change(m);
+                <button class="stat stat-button @(m.Key == _selected ? "selected" : "")" @onclick="() => _selected = m.Key" aria-pressed="@Aria(m.Key == _selected)">
+                    <span class="stat-label">@m.Label</span>
+                    <span class="stat-value">@Format.Decimal(Show(m, latest))<span class="stat-unit">@UnitOf(m)</span></span>
+                    @if (change is { } c)
+                    {
+                        <span class="muted small">@(c > 0 ? "+" : "")@Format.Decimal(Show(m, c)) · 30 T.</span>
+                    }
+                </button>
+            }
+        </div>
+
+        var metric = Metrics.First(x => x.Key == _selected);
+        var series = Series(metric);
+        <section class="card">
+            <div class="card-head"><h2>@metric.Label</h2><span class="muted small">@UnitOf(metric)</span></div>
+            @if (series.Count < 2)
+            {
+                <p class="empty">Mindestens zwei Messungen nötig für einen Verlauf.</p>
+            }
+            else
+            {
+                <MetricChart Points="series" Unit="@UnitOf(metric)" />
+            }
+        </section>
+
+        <div class="section-label">Einträge</div>
+        <ul class="list">
+            @foreach (var m in _all)
+            {
+                <li>
+                    <a class="list-row" href="koerper/@m.Id">
+                        <div class="list-main">
+                            <div class="list-title">@m.Date.ToString("ddd, d. MMM yyyy", CultureInfo.GetCultureInfo("de-DE"))</div>
+                            <div class="list-sub">@Describe(m)</div>
+                        </div>
+                        <Icon Name="chevron-right" Class="muted" />
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<BodyMeasurement>? _all;
+    private string _selected = "weight";
+
+    private sealed record Metric(string Key, string Label, Func<BodyMeasurement, decimal?> Get, bool IsWeight, string Unit);
+
+    private static readonly Metric[] Metrics =
+    [
+        new("weight", "Gewicht", m => m.WeightKg, true, ""),
+        new("fat", "Körperfett", m => m.BodyFatPercent, false, "%"),
+        new("waist", "Taille", m => m.WaistCm, false, "cm"),
+        new("chest", "Brust", m => m.ChestCm, false, "cm"),
+        new("arm", "Arm", m => m.ArmCm, false, "cm"),
+        new("thigh", "Oberschenkel", m => m.ThighCm, false, "cm"),
+        new("hip", "Hüfte", m => m.HipCm, false, "cm"),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _all = await Measurements.GetAllAsync();
+        _selected = Metrics.FirstOrDefault(m => Latest(m) is not null)?.Key ?? "weight";
+    }
+
+    private string UnitOf(Metric m) => m.IsWeight ? State.UnitLabel : m.Unit;
+    private decimal Show(Metric m, decimal v) => m.IsWeight ? UnitConverter.Display(v, State.Unit) : v;
+    private decimal? Latest(Metric m) => _all!.Select(m.Get).FirstOrDefault(v => v is not null);
+
+    /// <summary>Change against the newest value at least 30 days older than the latest one.</summary>
+    private decimal? Change(Metric m)
+    {
+        var withValue = _all!.Where(x => m.Get(x) is not null).ToList();
+        if (withValue.Count < 2) return null;
+        var latest = withValue[0];
+        var older = withValue.FirstOrDefault(x => x.Date <= latest.Date.AddDays(-30)) ?? withValue[^1];
+        return m.Get(latest)!.Value - m.Get(older)!.Value;
+    }
+
+    private IReadOnlyList<MetricPoint> Series(Metric m) =>
+        MeasurementService.MetricSeries(_all!, m.Get).Select(p => p with { Value = Show(m, p.Value) }).ToList();
+
+    private string Describe(BodyMeasurement x) => string.Join(" · ", Metrics
+        .Where(m => m.Get(x) is not null)
+        .Select(m => $"{m.Label} {Format.Decimal(Show(m, m.Get(x)!.Value))} {UnitOf(m)}"));
+}

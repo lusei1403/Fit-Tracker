@@ -36,8 +36,10 @@ public sealed class AppState(ISettingsRepository settingsRepository, ExerciseSer
     {
         var s = await settingsRepository.GetAsync();
         change(s);
-        await settingsRepository.SaveAsync(s);
+        // Apply in memory first so screens opened right after see the new value.
         Settings = s;
+        Changed?.Invoke();
+        await settingsRepository.SaveAsync(s);
         await ApplyThemeAsync();
         Changed?.Invoke();
     }

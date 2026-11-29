@@ -7,8 +7,8 @@ namespace FitnessTracker.Tests.Services;
 
 public class WorkoutServiceTests
 {
-    private static readonly Guid Bench = SeedData.Exercises.Single(e => e.Name == "Bench Press").Id;
-    private static readonly Guid PullUp = SeedData.Exercises.Single(e => e.Name == "Pull-Up").Id;
+    private static readonly Guid Bench = SeedData.Exercises.Single(e => e.Name == "Bankdrücken").Id;
+    private static readonly Guid PullUp = SeedData.Exercises.Single(e => e.Name == "Klimmzug").Id;
 
     [Fact]
     public async Task Start_returns_existing_active_workout()
@@ -47,7 +47,7 @@ public class WorkoutServiceTests
         await svc.UpdateSetAsync(w1, we1.Sets[0], 60, 8, null);
         var s2 = await svc.AddSetAsync(w1, we1);
         await svc.UpdateSetAsync(w1, s2, 80, 5, 8);
-        await svc.FinishAsync(w1);
+        await svc.FinishAsync(w1, keepUncompleted: true);
 
         app.Time.Now = app.Time.Now.AddDays(2);
         var w2 = await svc.StartAsync();
@@ -139,7 +139,7 @@ public class WorkoutServiceTests
         await svc.RemoveSetAsync(w, empty, empty.Sets[0]);
 
         app.Time.Now = app.Time.Now.AddMinutes(45);
-        await svc.FinishAsync(w);
+        await svc.FinishAsync(w, keepUncompleted: true);
 
         var stored = (await svc.GetAsync(w.Id))!;
         Assert.True(stored.IsCompleted);
@@ -164,7 +164,7 @@ public class WorkoutServiceTests
         var svc = app.WorkoutService;
         var w = await svc.StartAsync();
         await svc.AddExerciseAsync(w, Bench);
-        await svc.FinishAsync(w);
+        await svc.FinishAsync(w, keepUncompleted: true);
 
         var stored = (await svc.GetAsync(w.Id))!;
         stored.Notes = "Felt strong";
@@ -186,7 +186,7 @@ public class WorkoutServiceTests
         var svc = app.WorkoutService;
         var w1 = await svc.StartAsync();
         await svc.AddExerciseAsync(w1, Bench);
-        await svc.FinishAsync(w1);
+        await svc.FinishAsync(w1, keepUncompleted: true);
         var w2 = await svc.StartAsync();
         await svc.AddExerciseAsync(w2, Bench);
 
@@ -201,5 +201,119 @@ public class WorkoutServiceTests
         var app = await new TestApp().SeededAsync();
         var w = await app.WorkoutService.StartAsync();
         await Assert.ThrowsAsync<ValidationException>(() => app.WorkoutService.AddExerciseAsync(w, Guid.NewGuid()));
+    }
+    [Fact]
+    public async Task New_sets_start_uncompleted_and_copy_type()
+    {
+        var app = await new TestApp().SeededAsync();
+        var svc = app.WorkoutService;
+        var w = await svc.StartAsync();
+        var we = await svc.AddExerciseAsync(w, Bench);
+        Assert.False(we.Sets[0].IsCompleted);
+        await svc.CycleSetTypeAsync(w, we.Sets[0]);
+        var copy = await svc.CopyLastSetAsync(w, we);
+        var added = await svc.AddSetAsync(w, we);
+        Assert.False(copy.IsCompleted);
+        Assert.Equal(SetType.Warmup, copy.Type);
+        Assert.False(added.IsCompleted);
+    }
+
+    [Fact]
+    public async Task CycleSetType_cycles_working_warmup_drop()
+    {
+        var app = await new TestApp().SeededAsync();
+        var svc = app.WorkoutService;
+        var w = await svc.StartAsync();
+        var set = (await svc.AddExerciseAsync(w, Bench)).Sets[0];
+        await svc.CycleSetTypeAsync(w, set);
+        Assert.Equal(SetType.Warmup, set.Type);
+        await svc.CycleSetTypeAsync(w, set);
+        Assert.Equal(SetType.Drop, set.Type);
+        await svc.CycleSetTypeAsync(w, set);
+        Assert.Equal(SetType.Working, set.Type);
+        Assert.Equal(SetType.Working, (await svc.GetAsync(w.Id))!.Exercises[0].Sets[0].Type);
+    }
+
+    [Fact]
+    public async Task SetCompleted_persists()
+    {
+        var app = await new TestApp().SeededAsync();
+        var svc = app.WorkoutService;
+        var w = await svc.StartAsync();
+        var set = (await svc.AddExerciseAsync(w, Bench)).Sets[0];
+        await svc.SetCompletedAsync(w, set, true);
+        Assert.True((await svc.GetAsync(w.Id))!.Exercises[0].Sets[0].IsCompleted);
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 3)]
+    public async Task Finish_drops_unchecked_by_default_and_keeps_when_asked(bool keep, int expectedSets)
+    {
+        var app = await new TestApp().SeededAsync();
+        var svc = app.WorkoutService;
+        var w = await svc.StartAsync();
+        var we = await svc.AddExerciseAsync(w, Bench);
+        await svc.AddSetAsync(w, we);
+        await svc.AddSetAsync(w, we);
+        await svc.SetCompletedAsync(w, we.Sets[0], true);
+        await svc.SetCompletedAsync(w, we.Sets[1], true);
+        Assert.Equal(1, WorkoutService.CountUncompleted(w));
+
+        await svc.FinishAsync(w, keep);
+
+        var stored = (await svc.GetAsync(w.Id))!;
+        Assert.Equal(expectedSets, stored.Exercises[0].Sets.Count);
+        Assert.All(stored.Exercises[0].Sets, s => Assert.True(s.IsCompleted));
+        Assert.Equal(Enumerable.Range(0, expectedSets), stored.Exercises[0].Sets.OrderBy(s => s.Order).Select(s => s.Order));
+    }
+
+    [Fact]
+    public async Task Finish_with_nothing_checked_fails()
+    {
+        var app = await new TestApp().SeededAsync();
+        var w = await app.WorkoutService.StartAsync();
+        await app.WorkoutService.AddExerciseAsync(w, Bench);
+        await Assert.ThrowsAsync<ValidationException>(() => app.WorkoutService.FinishAsync(w, false));
+    }
+
+    [Fact]
+    public async Task Suggestion_keeps_warmup_position_from_last_session()
+    {
+        var app = await new TestApp().SeededAsync();
+        var svc = app.WorkoutService;
+        var w1 = await svc.StartAsync();
+        var we1 = await svc.AddExerciseAsync(w1, Bench);
+        await svc.UpdateSetAsync(w1, we1.Sets[0], 40, 10, null);
+        await svc.CycleSetTypeAsync(w1, we1.Sets[0]);
+        var s2 = await svc.AddSetAsync(w1, we1);
+        s2.Type = SetType.Working;
+        await svc.UpdateSetAsync(w1, s2, 80, 5, null);
+        await svc.FinishAsync(w1, keepUncompleted: true);
+
+        var w2 = await svc.StartAsync();
+        var we2 = await svc.AddExerciseAsync(w2, Bench);
+        var second = await svc.AddSetAsync(w2, we2);
+        Assert.Equal((40m, SetType.Warmup), (we2.Sets[0].WeightKg, we2.Sets[0].Type));
+        Assert.Equal((80m, SetType.Working), (second.WeightKg, second.Type));
+    }
+
+    [Fact]
+    public async Task Sets_added_to_a_finished_workout_count_as_completed()
+    {
+        var app = await new TestApp().SeededAsync();
+        var svc = app.WorkoutService;
+        var w = await svc.StartAsync();
+        var we = await svc.AddExerciseAsync(w, Bench);
+        await svc.FinishAsync(w, keepUncompleted: true);
+
+        var stored = (await svc.GetAsync(w.Id))!;
+        var added = await svc.AddSetAsync(stored, stored.Exercises[0]);
+        var copied = await svc.CopyLastSetAsync(stored, stored.Exercises[0]);
+        var newExercise = await svc.AddExerciseAsync(stored, PullUp);
+
+        Assert.True(added.IsCompleted);
+        Assert.True(copied.IsCompleted);
+        Assert.True(newExercise.Sets[0].IsCompleted);
     }
 }

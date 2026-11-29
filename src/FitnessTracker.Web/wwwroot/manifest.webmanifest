@@ -1,21 +1,50 @@
 {
-  "name": "Fitness Tracker",
-  "short_name": "Fitness",
-  "description": "Personal workout log and progression tracker. Works offline.",
+  "name": "Fit-Tracker",
+  "short_name": "Fit-Tracker",
+  "description": "Persönliches Trainingstagebuch mit Fortschrittsanalyse. Funktioniert offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f9f9f9",
-  "theme_color": "#f9f9f9",
-  "categories": ["health", "fitness", "sports"],
+  "background_color": "#0E0F0C",
+  "theme_color": "#0E0F0C",
+  "categories": [
+    "health",
+    "fitness",
+    "sports"
+  ],
   "icons": [
-    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
-    { "src": "icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
-    { "src": "icon-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "Start workout", "url": "./workout", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
-  ]
+    {
+      "name": "Training starten",
+      "url": "./workout",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "lang": "de"
 }

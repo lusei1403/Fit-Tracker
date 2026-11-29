@@ -1,0 +1,30 @@
+@* Working sets per body region this week, compared with the usual load. *@
+<section class="card">
+    <div class="card-head">
+        <h2>Muskeln diese Woche</h2>
+        <span class="muted small">Sätze</span>
+    </div>
+    <div class="muscle-grid">
+        @foreach (var r in Loads)
+        {
+            var width = Max == 0 ? 0 : (int)Math.Round(100.0 * r.Sets / Max);
+            <span>@Format.Enum(r.Region)</span>
+            <div class="muscle-bar"><div class="@(r.TooLow ? "low" : "")" style="width: @width%"></div></div>
+            <span class="muscle-num @(r.TooLow ? "low-text" : "")">@r.Sets</span>
+        }
+    </div>
+    @{ var low = Loads.Where(r => r.TooLow).ToList(); }
+    @if (low.Count > 0)
+    {
+        <p class="low-text small" style="margin-top: 10px">
+            @string.Join(", ", low.Select(r => Format.Enum(r.Region))) @(low.Count == 1 ? "kommt" : "kommen") diese Woche zu kurz
+            (deutlich unter deinem 4-Wochen-Schnitt).
+        </p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<RegionLoad> Loads { get; set; } = [];
+
+    private int Max => Loads.Count == 0 ? 0 : Math.Max(Loads.Max(r => r.Sets), (int)Math.Ceiling(Loads.Max(r => r.PreviousFourWeekAverage)));
+}

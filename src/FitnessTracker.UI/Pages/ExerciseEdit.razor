@@ -2,14 +2,15 @@
 @page "/exercises/{Id:guid}"
 @inject ExerciseService ExerciseService
 @inject NavigationManager Nav
+@inject AppState State
 
-<PageTitle>@(IsNew ? "New exercise" : "Edit exercise")</PageTitle>
+<PageTitle>@(IsNew ? "Neue Übung" : "Übung bearbeiten")</PageTitle>
 <div class="page">
-    <PageHeader Title="@(IsNew ? "New exercise" : "Edit exercise")" BackHref="exercises" />
+    <PageHeader Title="@(IsNew ? "Neue Übung" : "Übung bearbeiten")" BackHref="exercises" />
 
     @if (_exercise is null)
     {
-        <p class="empty">@(_notFound ? "Exercise not found." : "Loading…")</p>
+        <p class="empty">@(_notFound ? "Übung nicht gefunden." : "Lädt …")</p>
     }
     else
     {
@@ -19,31 +20,38 @@
                 <input class="input" @bind="_exercise.Name" maxlength="@Limits.MaxExerciseNameLength" required autocomplete="off" />
             </label>
             <label class="field">
-                <span>Muscle group</span>
+                <span>Muskelgruppe</span>
                 <select class="input" @bind="_exercise.MuscleGroup">
                     @foreach (var m in Enum.GetValues<MuscleGroup>()) { <option value="@m">@Format.Enum(m)</option> }
                 </select>
             </label>
             <label class="field">
-                <span>Equipment</span>
+                <span>Ausrüstung</span>
                 <select class="input" @bind="_exercise.Equipment">
-                    @foreach (var eq in Enum.GetValues<Equipment>()) { <option value="@eq">@eq</option> }
+                    @foreach (var eq in Enum.GetValues<Equipment>()) { <option value="@eq">@Format.Enum(eq)</option> }
+                </select>
+            </label>
+            <label class="field">
+                <span>Pause zwischen Sätzen</span>
+                <select class="input" value="@(_exercise.RestSeconds?.ToString() ?? "")" @onchange="e => _exercise.RestSeconds = int.TryParse(e.Value?.ToString(), out var s) ? s : null">
+                    <option value="">Standard (@RestOptions.Label(State.Settings.DefaultRestSeconds is > 0 and var d ? d : 120))</option>
+                    @foreach (var s in RestOptions.All) { <option value="@s">@RestOptions.Label(s)</option> }
                 </select>
             </label>
             <ErrorList Errors="_errors" />
-            <button type="submit" class="btn btn-primary btn-block">Save</button>
+            <button type="submit" class="btn btn-primary btn-block">Speichern</button>
         </form>
 
         @if (!IsNew)
         {
             <div class="card stack">
-                <p class="muted small">Used in @_usage workout(s).</p>
+                <p class="muted small">Kommt in @_usage Training(s) vor.</p>
                 <button class="btn btn-ghost btn-block" @onclick="ToggleArchiveAsync">
-                    <Icon Name="archive" Size="18" /> @(_exercise.IsArchived ? "Restore exercise" : "Archive exercise")
+                    <Icon Name="archive" Size="18" /> @(_exercise.IsArchived ? "Wiederherstellen" : "Archivieren")
                 </button>
                 @if (_usage == 0)
                 {
-                    <button class="btn btn-danger-ghost btn-block" @onclick="DeleteAsync"><Icon Name="trash" Size="18" /> Delete exercise</button>
+                    <button class="btn btn-danger-ghost btn-block" @onclick="DeleteAsync"><Icon Name="trash" Size="18" /> Übung löschen</button>
                 }
             </div>
         }
@@ -94,7 +102,7 @@
 
     private async Task DeleteAsync()
     {
-        if (!await _confirm.AskAsync($"Delete {_exercise!.Name}?", "This cannot be undone.", "Delete", danger: true)) return;
+        if (!await _confirm.AskAsync($"{_exercise!.Name} löschen?", "Das kann nicht rückgängig gemacht werden.", "Löschen", danger: true)) return;
         try
         {
             await ExerciseService.DeleteAsync(_exercise.Id);

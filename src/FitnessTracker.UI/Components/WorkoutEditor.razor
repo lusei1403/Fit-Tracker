@@ -1,74 +1,119 @@
-@* Editable list of exercises and sets. Used for the active workout and for editing history. *@
+@* Editable list of exercises and sets.
+   Live = the active workout (check-off, rest timer, tips, plates); otherwise editing history. *@
 @inject WorkoutService Workouts
 @inject AppState State
+@inject RestTimer Timer
 
 @foreach (var we in Workout.Exercises.OrderBy(e => e.Order).ToList())
 {
     var ex = ExerciseById(we.ExerciseId);
     var showRpe = _rpeVisible.Contains(we.Id) || we.Sets.Any(s => s.Rpe is not null);
+    var advice = Live && ex is not null && !we.Sets.Any(s => s.IsCompleted) ? _advice.GetValueOrDefault(we.ExerciseId) : null;
     <section class="card exercise-card" @key="we.Id">
         <div class="exercise-head">
             <div class="list-main">
-                <h3>@(ex?.Name ?? "Unknown exercise")</h3>
+                <h2 class="exercise-title">@(ex?.Name ?? "Unbekannte Übung")</h2>
+                @if (ex is not null)
+                {
+                    <p class="muted small">@Format.Enum(ex.MuscleGroup) · @Format.Enum(ex.Equipment)@(TargetText(we.ExerciseId))</p>
+                }
             </div>
-            <button class="icon-btn" aria-label="Move up" @onclick="() => Workouts.MoveExerciseAsync(Workout, we, -1)"><Icon Name="up" Size="20" /></button>
-            <button class="icon-btn" aria-label="Move down" @onclick="() => Workouts.MoveExerciseAsync(Workout, we, 1)"><Icon Name="down" Size="20" /></button>
-            <button class="icon-btn danger" aria-label="Remove exercise" @onclick="() => RemoveExerciseAsync(we, ex)"><Icon Name="trash" Size="20" /></button>
+            <button class="icon-btn" aria-label="@($"{ex?.Name} nach oben")" @onclick="() => Do(Workouts.MoveExerciseAsync(Workout, we, -1))"><Icon Name="up" Size="20" /></button>
+            <button class="icon-btn" aria-label="@($"{ex?.Name} nach unten")" @onclick="() => Do(Workouts.MoveExerciseAsync(Workout, we, 1))"><Icon Name="down" Size="20" /></button>
+            <button class="icon-btn danger" aria-label="@($"{ex?.Name} entfernen")" @onclick="() => RemoveExerciseAsync(we, ex)"><Icon Name="trash" Size="20" /></button>
         </div>
-        @if (_lastSessions.TryGetValue(we.ExerciseId, out var last) && last is not null)
+
+        @if (advice is not null)
         {
-            <p class="last-time">Last (@Format.ShortDate(last.Date)): @string.Join(" · ", last.Sets.Select(s => Format.Set(s.WeightKg, s.Reps, State.Unit)))</p>
+            <div class="tip @(advice.Kind == AdviceKind.Deload ? "tip-low" : "")">
+                <Icon Name="@(advice.Kind == AdviceKind.Deload ? "down" : advice.Kind == AdviceKind.Repeat ? "history" : "up")" Size="18" />
+                <p>@AdviceText(advice)</p>
+                @if (advice.Kind is AdviceKind.Increase or AdviceKind.AddRep or AdviceKind.Deload)
+                {
+                    <button class="btn btn-sm" @onclick="() => ApplyAdviceAsync(we, advice)">Übernehmen</button>
+                }
+            </div>
         }
-        else
+        else if (_lastSessions.TryGetValue(we.ExerciseId, out var last) && last is not null)
         {
-            <p class="last-time">First time — have fun!</p>
+            <p class="last-time">Zuletzt (@Format.ShortDate(last.Date)): @string.Join(" · ", last.Sets.Select(s => Format.Set(s.WeightKg, s.Reps, State.Unit)))</p>
+        }
+        else if (Live)
+        {
+            <p class="last-time">Zum ersten Mal – viel Spaß!</p>
         }
 
         @if (we.Sets.Count > 0)
         {
-            <div class="set-header"><span class="center">Set</span><span class="center">@State.UnitLabel</span><span class="center">Reps</span><span></span></div>
+            <div class="set-header"><span>Satz</span><span>@State.UnitLabel</span><span>Wdh.</span><span>@(Live ? "" : "")</span></div>
         }
         @{ var i = 1; }
         @foreach (var set in we.OrderedSets.ToList())
         {
             var index = i++;
             var error = _errors.GetValueOrDefault(set.Id);
-            <div class="set-row" @key="set.Id">
-                <span class="set-index">@index</span>
-                <NumberStepper Label="@($"{ex?.Name} set {index} weight")" AllowDecimals="true" Step="@UnitConverter.Increment(State.Unit)"
+            var label = $"{ex?.Name} Satz {index}";
+            <div class="set-row @(set.IsCompleted && Live ? "done" : "")" @key="set.Id">
+                <button class="set-type @TypeClass(set.Type)" aria-label="@($"{label}: {GermanLabels.Of(set.Type)}. Tippen zum Wechseln")"
+                        @onclick="() => Do(Workouts.CycleSetTypeAsync(Workout, set))">@TypeMark(set.Type, index)</button>
+                <NumberStepper Label="@($"{label} Gewicht")" AllowDecimals="true" Step="@UnitConverter.Increment(State.Unit)"
                                Value="@UnitConverter.Display(set.WeightKg, State.Unit)" Invalid="@(error is not null)"
                                ValueChanged="v => UpdateAsync(set, UnitConverter.ToKg(v, State.Unit), set.Reps, set.Rpe)" />
-                <NumberStepper Label="@($"{ex?.Name} set {index} reps")" Step="1" Min="1" Value="@set.Reps" Invalid="@(error is not null)"
+                <NumberStepper Label="@($"{label} Wiederholungen")" Step="1" Min="1" Value="@set.Reps" Invalid="@(error is not null)"
                                ValueChanged="v => UpdateAsync(set, set.WeightKg, (int)v, set.Rpe)" />
-                <button class="icon-btn danger" aria-label="@($"Delete {ex?.Name} set {index}")" @onclick="() => RemoveSetAsync(we, set)"><Icon Name="x" Size="20" /></button>
+                @if (Live)
+                {
+                    <button class="set-check @(set.IsCompleted ? "on" : "")" aria-pressed="@Aria(set.IsCompleted)"
+                            aria-label="@($"{label} abhaken")" @onclick="() => ToggleCompletedAsync(we, set)">
+                        <Icon Name="check" Size="22" />
+                    </button>
+                }
+                else
+                {
+                    <button class="icon-btn danger" aria-label="@($"{label} löschen")" @onclick="() => RemoveSetAsync(we, set)"><Icon Name="x" Size="20" /></button>
+                }
                 @if (showRpe)
                 {
                     <span></span>
                     <div class="set-rpe-row">
-                        <select class="rpe-select" aria-label="@($"{ex?.Name} set {index} RPE")" value="@(set.Rpe?.ToString("0.#", CultureInfo.InvariantCulture) ?? "")"
+                        <select class="rpe-select" aria-label="@($"{label} RPE")" value="@(set.Rpe?.ToString("0.#", CultureInfo.InvariantCulture) ?? "")"
                                 @onchange="e => UpdateAsync(set, set.WeightKg, set.Reps, ParseRpe(e.Value))">
                             <option value="">RPE –</option>
-                            @foreach (var r in RpeOptions) { <option value="@r.ToString("0.#", CultureInfo.InvariantCulture)">RPE @r.ToString("0.#", CultureInfo.InvariantCulture)</option> }
+                            @foreach (var r in RpeOptions)
+                            {
+                                <option value="@r.ToString("0.#", CultureInfo.InvariantCulture)">RPE @Format.Decimal(r)</option>
+                            }
                         </select>
                     </div>
                 }
                 @if (error is not null) { <span></span><span class="set-error">@error</span> }
             </div>
         }
+
         <div class="set-actions">
-            <button class="btn" @onclick="() => Workouts.AddSetAsync(Workout, we)"><Icon Name="plus" Size="18" /> Add set</button>
-            <button class="btn" @onclick="() => Workouts.CopyLastSetAsync(Workout, we)" disabled="@(we.Sets.Count == 0)"><Icon Name="copy" Size="18" /> Copy last</button>
+            <button class="btn" @onclick="() => Do(Workouts.AddSetAsync(Workout, we))"><Icon Name="plus" Size="18" /> Satz</button>
+            <button class="btn" @onclick="() => Do(Workouts.CopyLastSetAsync(Workout, we))" disabled="@(we.Sets.Count == 0)"><Icon Name="copy" Size="18" /> Kopieren</button>
+            @if (Live)
+            {
+                <button class="btn" aria-label="@($"Letzten Satz von {ex?.Name} löschen")" disabled="@(we.Sets.Count == 0)"
+                        @onclick="() => RemoveSetAsync(we, we.OrderedSets.Last())"><Icon Name="trash" Size="18" /></button>
+            }
         </div>
+
+        @if (Live && ex?.Equipment == Equipment.Barbell && PlateText(we) is { } plates)
+        {
+            <p class="plates"><Icon Name="dumbbell" Size="16" /> @plates</p>
+        }
         @if (!showRpe)
         {
-            <button class="btn btn-sm btn-ghost" style="margin-top:8px;border:none" @onclick="() => _rpeVisible.Add(we.Id)">+ Track RPE</button>
+            <button class="link-btn" @onclick="() => _rpeVisible.Add(we.Id)">+ RPE erfassen</button>
         }
     </section>
 }
 
 @if (Workout.Exercises.Count == 0)
 {
-    <p class="empty">No exercises yet. Tap <strong>Add exercise</strong> to begin.</p>
+    <p class="empty">Noch keine Übungen. Tippe auf <strong>Übung</strong>, um loszulegen.</p>
 }
 
 <ConfirmDialog @ref="_confirm" />
@@ -77,32 +122,126 @@
     [Parameter, EditorRequired] public Workout Workout { get; set; } = default!;
     [Parameter, EditorRequired] public IReadOnlyList<Exercise> Exercises { get; set; } = [];
 
+    /// <summary>The plan's exercises when the workout was started from a plan (targets, rest).</summary>
+    [Parameter] public IReadOnlyList<TemplateExercise>? Plan { get; set; }
+
+    /// <summary>True for the workout in progress: check-off, rest timer, tips and plates.</summary>
+    [Parameter] public bool Live { get; set; }
+
+    /// <summary>Raised after any change, so the page can refresh its summary.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private async Task Do(Task action)
+    {
+        await action;
+        await OnChanged.InvokeAsync();
+    }
+
     private static readonly decimal[] RpeOptions = Enumerable.Range(10, 11).Select(x => x / 2m).ToArray(); // 5 … 10
     private readonly Dictionary<Guid, string> _errors = new();
     private readonly HashSet<Guid> _rpeVisible = new();
     private readonly Dictionary<Guid, ExerciseSession?> _lastSessions = new();
+    private readonly Dictionary<Guid, ProgressionAdvice?> _advice = new();
+    private IReadOnlyList<Workout> _history = [];
     private ConfirmDialog _confirm = default!;
 
     private Exercise? ExerciseById(Guid id) => Exercises.FirstOrDefault(e => e.Id == id);
+    private TemplateExercise? PlanFor(Guid exerciseId) => Plan?.FirstOrDefault(p => p.ExerciseId == exerciseId);
 
-    protected override async Task OnParametersSetAsync() => await LoadLastSessionsAsync();
+    protected override async Task OnInitializedAsync() => _history = await Workouts.GetAllAsync();
 
-    /// <summary>Call after an exercise was added so its "last time" hint appears.</summary>
+    protected override async Task OnParametersSetAsync() => await LoadHintsAsync();
+
+    /// <summary>Call after an exercise was added so its hints appear.</summary>
     public async Task RefreshAsync()
     {
-        await LoadLastSessionsAsync();
+        _history = await Workouts.GetAllAsync();
+        await LoadHintsAsync();
         StateHasChanged();
     }
 
-    private async Task LoadLastSessionsAsync()
+    private async Task LoadHintsAsync()
     {
         foreach (var id in Workout.Exercises.Select(e => e.ExerciseId).Distinct())
         {
-            if (_lastSessions.ContainsKey(id)) continue;
-            // In history edit mode only sessions *before* this workout count as "last time".
-            var last = await Workouts.GetLastSessionAsync(id, Workout.Id);
-            _lastSessions[id] = last is not null && last.StartedAt < Workout.StartedAt ? last : null;
+            if (!_lastSessions.ContainsKey(id))
+            {
+                // In history edit mode only sessions *before* this workout count as "last time".
+                var last = await Workouts.GetLastSessionAsync(id, Workout.Id);
+                _lastSessions[id] = last is not null && last.StartedAt < Workout.StartedAt ? last : null;
+            }
+            if (Live && !_advice.ContainsKey(id) && ExerciseById(id) is { } ex)
+            {
+                var earlier = _history.Where(w => w.StartedAt < Workout.StartedAt).ToList();
+                _advice[id] = ProgressionAdvisor.Advise(earlier, ex, Workout.Id, PlanFor(id)?.TargetReps, State.Unit);
+            }
         }
+    }
+
+    private string TargetText(Guid exerciseId) =>
+        PlanFor(exerciseId) is { } p ? $" · Ziel {p.Sets} × {p.TargetReps}" : "";
+
+    private static string TypeMark(SetType t, int index) => t switch
+    {
+        SetType.Warmup => "A",
+        SetType.Drop => "D",
+        _ => index.ToString(),
+    };
+
+    private static string TypeClass(SetType t) => t switch
+    {
+        SetType.Warmup => "warmup",
+        SetType.Drop => "drop",
+        _ => "",
+    };
+
+    private string AdviceText(ProgressionAdvice a)
+    {
+        var last = $"{a.LastSets} × {a.LastReps} @ {Format.Weight(a.LastWeightKg, State.Unit)}";
+        return a.Kind switch
+        {
+            AdviceKind.Increase => $"Letztes Mal {last} geschafft – heute {Format.Weight(a.SuggestedWeightKg, State.Unit)}",
+            AdviceKind.AddRep => $"Letztes Mal alle Wdh. geschafft – heute {a.SuggestedReps} Wdh.",
+            AdviceKind.Deload => $"Plateau – Deload auf {Format.Weight(a.SuggestedWeightKg, State.Unit)} und neu aufbauen",
+            _ => $"Letztes Mal nicht alle Wdh. – bleib bei {Format.Weight(a.SuggestedWeightKg, State.Unit)}",
+        };
+    }
+
+    private async Task ApplyAdviceAsync(WorkoutExercise we, ProgressionAdvice a)
+    {
+        foreach (var set in we.Sets.Where(s => !s.IsCompleted && s.Type == SetType.Working).ToList())
+        {
+            var reps = a.Kind == AdviceKind.AddRep && a.SuggestedReps is { } r ? r : set.Reps;
+            await UpdateAsync(set, a.SuggestedWeightKg, reps, set.Rpe);
+        }
+        _advice[we.ExerciseId] = null;
+        await OnChanged.InvokeAsync();
+    }
+
+    private string? PlateText(WorkoutExercise we)
+    {
+        var set = we.OrderedSets.FirstOrDefault(s => !s.IsCompleted && s.Type != SetType.Warmup) ?? we.OrderedSets.LastOrDefault();
+        if (set is null) return null;
+        var unit = State.Unit;
+        var bar = UnitConverter.Display(State.Settings.BarWeightKg, unit);
+        var load = PlateCalculator.Calculate(UnitConverter.Display(set.WeightKg, unit), bar, unit);
+        var label = UnitConverter.Label(unit);
+        if (load.BelowBar) return $"Leichter als die Stange ({Format.Decimal(bar)} {label})";
+        if (load.PerSide.Count == 0) return $"Nur Stange ({Format.Decimal(bar)} {label})";
+        var text = $"Pro Seite: {string.Join(" + ", load.PerSide.Select(p => Format.Decimal(p, "0.##")))} {label}";
+        return load.Remainder > 0 ? $"{text} (+{Format.Decimal(load.Remainder, "0.##")} {label} nicht ladbar)" : text;
+    }
+
+    private async Task ToggleCompletedAsync(WorkoutExercise we, SetEntry set)
+    {
+        var completed = !set.IsCompleted;
+        await Workouts.SetCompletedAsync(Workout, set, completed);
+        if (completed && set.Type != SetType.Warmup)
+        {
+            var rest = PlanFor(we.ExerciseId)?.RestSeconds ?? ExerciseById(we.ExerciseId)?.RestSeconds ?? State.Settings.DefaultRestSeconds;
+            if (rest > 0) Timer.Start(rest);
+        }
+        await OnChanged.InvokeAsync();
     }
 
     private static decimal? ParseRpe(object? v) =>
@@ -125,13 +264,15 @@
     {
         _errors.Remove(set.Id);
         await Workouts.RemoveSetAsync(Workout, we, set);
+        await OnChanged.InvokeAsync();
     }
 
     private async Task RemoveExerciseAsync(WorkoutExercise we, Exercise? ex)
     {
         if (we.Sets.Count > 0 &&
-            !await _confirm.AskAsync($"Remove {ex?.Name ?? "exercise"}?", $"Its {we.Sets.Count} set(s) will be deleted.", "Remove", danger: true))
+            !await _confirm.AskAsync($"{ex?.Name ?? "Übung"} entfernen?", $"Ihre {we.Sets.Count} Sätze werden gelöscht.", "Entfernen", danger: true))
             return;
         await Workouts.RemoveExerciseAsync(Workout, we);
+        await OnChanged.InvokeAsync();
     }
 }

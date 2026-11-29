@@ -1,0 +1,72 @@
+@* Rest timer between sets. Shown while a rest is running or just finished. *@
+@implements IDisposable
+@inject RestTimer Timer
+@inject UiInterop Ui
+
+@if (Timer.EndsAt is not null)
+{
+    <section class="rest-banner @(Timer.IsFinished ? "done" : "")" aria-label="Pausen-Timer" aria-live="polite">
+        <div class="rest-main">
+            <p class="eyebrow rest-label">@(Timer.IsFinished ? "Pause vorbei" : "Pause")</p>
+            <p class="rest-time big-num" role="timer">@Format.Clock(Timer.Remaining)</p>
+            <div class="rest-bar"><div style="width: @((Timer.Fraction * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></div></div>
+        </div>
+        @if (Timer.IsFinished)
+        {
+            <button class="btn btn-primary" @onclick="Timer.Skip">Weiter</button>
+        }
+        else
+        {
+            <button class="rest-btn" aria-label="15 Sekunden weniger" @onclick="() => Timer.Adjust(-15)">−15</button>
+            <button class="rest-btn" aria-label="15 Sekunden mehr" @onclick="() => Timer.Adjust(15)">+15</button>
+            <button class="rest-skip" @onclick="Timer.Skip">Weiter</button>
+        }
+    </section>
+}
+
+@code {
+    private System.Threading.Timer? _tick;
+    private bool _wasRunning, _restored;
+
+    protected override void OnInitialized()
+    {
+        Timer.Changed += OnChanged;
+        _tick = new System.Threading.Timer(_ => InvokeAsync(Tick), null, 250, 250);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _restored) return;
+        _restored = true;
+        if (Timer.EndsAt is null)
+        {
+            var (endsAt, total) = await Ui.LoadRestAsync();
+            if (endsAt is not null) Timer.Restore(endsAt, total);
+        }
+        _wasRunning = Timer.IsRunning;
+    }
+
+    private async Task Tick()
+    {
+        if (Timer.EndsAt is null) return;
+        if (_wasRunning && Timer.IsFinished)
+        {
+            _wasRunning = false;
+            await Ui.VibrateAsync(200, 100, 200);
+        }
+        StateHasChanged();
+    }
+
+    private void OnChanged()
+    {
+        _wasRunning = Timer.IsRunning;
+        _ = Ui.SaveRestAsync(Timer.EndsAt, Timer.TotalSeconds);
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Timer.Changed -= OnChanged;
+        _tick?.Dispose();
+    }
+}

@@ -29,6 +29,34 @@ public interface IWorkoutRepository
     Task ReplaceAllAsync(IEnumerable<Workout> workouts);
 }
 
+/// <summary>Persistence for workout plans.</summary>
+public interface ITemplateRepository
+{
+    Task<IReadOnlyList<WorkoutTemplate>> GetAllAsync();
+    Task<WorkoutTemplate?> GetAsync(Guid id);
+    Task SaveAsync(WorkoutTemplate template);
+    Task DeleteAsync(Guid id);
+    Task ReplaceAllAsync(IEnumerable<WorkoutTemplate> templates);
+}
+
+public interface IMeasurementRepository
+{
+    Task<IReadOnlyList<BodyMeasurement>> GetAllAsync();
+    Task<BodyMeasurement?> GetAsync(Guid id);
+    Task SaveAsync(BodyMeasurement measurement);
+    Task DeleteAsync(Guid id);
+    Task ReplaceAllAsync(IEnumerable<BodyMeasurement> measurements);
+}
+
+public interface IGoalRepository
+{
+    Task<IReadOnlyList<Goal>> GetAllAsync();
+    Task<Goal?> GetAsync(Guid id);
+    Task SaveAsync(Goal goal);
+    Task DeleteAsync(Guid id);
+    Task ReplaceAllAsync(IEnumerable<Goal> goals);
+}
+
 public interface ISettingsRepository
 {
     Task<AppSettings> GetAsync();

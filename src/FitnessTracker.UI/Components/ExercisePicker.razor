@@ -2,18 +2,18 @@
 @if (Open)
 {
     <div class="sheet-backdrop" @onclick="CloseAsync"></div>
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="Add exercise">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Übung hinzufügen">
         <div class="sheet-grip"></div>
         <div class="spread">
-            <h2>Add exercise</h2>
-            <button class="icon-btn" aria-label="Close" @onclick="CloseAsync"><Icon Name="x" /></button>
+            <h2>Übung hinzufügen</h2>
+            <button class="icon-btn" aria-label="Schließen" @onclick="CloseAsync"><Icon Name="x" /></button>
         </div>
         <div class="search">
             <Icon Name="search" Size="18" />
-            <input type="search" placeholder="Search" @bind="_query" @bind:event="oninput" aria-label="Search exercises" />
+            <input type="search" placeholder="Suchen" @bind="_query" @bind:event="oninput" aria-label="Übungen durchsuchen" />
         </div>
         <div class="chips">
-            <button class="chip @(_muscle is null ? "active" : "")" @onclick="() => _muscle = null">All</button>
+            <button class="chip @(_muscle is null ? "active" : "")" @onclick="() => _muscle = null">Alle</button>
             @foreach (var m in Enum.GetValues<MuscleGroup>())
             {
                 <button class="chip @(_muscle == m ? "active" : "")" @onclick="() => _muscle = m">@Format.Enum(m)</button>
@@ -27,14 +27,14 @@
             }
             @if (recent.Count > 0 && string.IsNullOrWhiteSpace(_query))
             {
-                <div class="section-label">Recent</div>
+                <div class="section-label">Zuletzt</div>
                 <ul class="list">@foreach (var e in recent) { @Row(e) }</ul>
-                <div class="section-label">All exercises</div>
+                <div class="section-label">Alle Übungen</div>
             }
             <ul class="list">@foreach (var e in (string.IsNullOrWhiteSpace(_query) ? rest : items)) { @Row(e) }</ul>
             @if (items.Count == 0)
             {
-                <p class="empty">No match. <a href="exercises/new">Create “@_query.Trim()”</a></p>
+                <p class="empty">Nichts gefunden. <a href="exercises/new">Neue Übung anlegen</a></p>
             }
         </div>
     </div>
@@ -60,9 +60,9 @@
         <button class="list-row" style="width:100%;border:none;background:none;text-align:left" @onclick="() => PickAsync(e.Id)">
             <div class="list-main">
                 <div class="list-title">@e.Name</div>
-                <div class="muted small">@Format.Enum(e.MuscleGroup) · @e.Equipment</div>
+                <div class="muted small">@Format.Enum(e.MuscleGroup) · @Format.Enum(e.Equipment)</div>
             </div>
-            @if (AlreadyAdded.Contains(e.Id)) { <span class="badge">Added</span> }
+            @if (AlreadyAdded.Contains(e.Id)) { <span class="badge">Drin</span> }
             <Icon Name="plus" Class="muted" />
         </button>
     </li>;

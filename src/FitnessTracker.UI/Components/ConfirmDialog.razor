@@ -5,7 +5,7 @@
         <h2 id="confirm-title">@_title</h2>
         @if (_message is not null) { <p class="muted">@_message</p> }
         <div class="dialog-actions">
-            <button class="btn btn-ghost" @onclick="() => Close(false)">Cancel</button>
+            <button class="btn btn-ghost" @onclick="() => Close(false)">Abbrechen</button>
             <button class="btn @(_danger ? "btn-danger" : "btn-primary")" @onclick="() => Close(true)">@_confirmText</button>
         </div>
     </div>

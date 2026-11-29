@@ -1,0 +1,101 @@
+@page "/rueckblick"
+@page "/rueckblick/{Month}"
+@inject WorkoutService Workouts
+@inject ExerciseService ExerciseService
+@inject AppState State
+@inject NavigationManager Nav
+
+<PageTitle>Monatsrückblick</PageTitle>
+<div class="page">
+    <PageHeader Title="Rückblick" BackHref="history" Subtitle="@(_summary is null ? null : Format.MonthYear(_summary.Year, _summary.Month))">
+        <Actions>
+            <button class="icon-btn" aria-label="Vorheriger Monat" @onclick="() => Go(-1)"><Icon Name="chevron-left" /></button>
+            <button class="icon-btn" aria-label="Nächster Monat" @onclick="() => Go(1)"><Icon Name="chevron-right" /></button>
+        </Actions>
+    </PageHeader>
+
+    @if (_summary is null)
+    {
+        <div class="spinner"></div>
+    }
+    else if (_summary.Workouts == 0)
+    {
+        <div class="card empty">In diesem Monat gab es kein Training.</div>
+    }
+    else
+    {
+        var prev = _summary.Previous;
+        <div class="grid-2">
+            <div class="stat"><div class="stat-label">Trainings</div><div class="stat-value">@_summary.Workouts</div>@Delta(_summary.Workouts, prev?.Workouts)</div>
+            <div class="stat"><div class="stat-label">Sätze</div><div class="stat-value">@_summary.Sets</div>@Delta(_summary.Sets, prev?.Sets)</div>
+            <div class="stat"><div class="stat-label">Volumen</div><div class="stat-value">@Format.Decimal(UnitConverter.FromKg(_summary.VolumeKg, State.Unit) / 1000m)<span class="stat-unit">@(State.Unit == WeightUnit.Kg ? "t" : "k lb")</span></div>@Delta(_summary.VolumeKg, prev?.VolumeKg)</div>
+            <div class="stat"><div class="stat-label">Trainingszeit</div><div class="stat-value">@Format.Decimal((decimal)_summary.Duration.TotalHours, "0.#")<span class="stat-unit">h</span></div>@Delta((decimal)_summary.Duration.TotalMinutes, (decimal?)prev?.Duration.TotalMinutes)</div>
+        </div>
+
+        @if (_summary.TopExerciseId is { } top)
+        {
+            <section class="card">
+                <p class="eyebrow">Meisttrainierte Übung</p>
+                <p class="display" style="margin: 4px 0 0; font-size: 1.6rem; font-weight: 800">@Name(top)</p>
+            </section>
+        }
+
+        <section class="card">
+            <div class="card-head"><h2>Neue Rekorde</h2><span class="badge">@_summary.Records.Count</span></div>
+            @if (_summary.Records.Count == 0)
+            {
+                <p class="muted small">Diesen Monat keine neuen Bestleistungen – nächster Monat!</p>
+            }
+            else
+            {
+                <ul class="list" style="border: none">
+                    @foreach (var pr in _summary.Records)
+                    {
+                        <li class="list-row" style="padding: 8px 0; min-height: 0">
+                            <div class="list-main">
+                                <div class="list-title">@Name(pr.ExerciseId)</div>
+                                <div class="muted small">@Format.RecordLabel(pr.Type) · @Format.ShortDate(pr.Set.Date)</div>
+                            </div>
+                            <span class="badge badge-good">@(pr.Type == RecordType.MostReps ? $"{pr.Value:0} Wdh." : Format.Weight(pr.Value, State.Unit))</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+        <p class="muted small center">Vergleich mit @Format.MonthYear(prev!.Year, prev.Month)</p>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Month { get; set; }
+
+    private MonthSummary? _summary;
+    private Dictionary<Guid, string> _names = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var (year, month) = ParseMonth(Month) ?? (DateTime.Now.Year, DateTime.Now.Month);
+        var exercises = await ExerciseService.GetAllAsync(includeArchived: true);
+        _names = exercises.ToDictionary(e => e.Id, e => e.Name);
+        _summary = MonthlyReview.For(await Workouts.GetAllAsync(), exercises, year, month);
+    }
+
+    private static (int, int)? ParseMonth(string? s) =>
+        s is { Length: 7 } && int.TryParse(s[..4], out var y) && int.TryParse(s[5..], out var m) && y is >= 2000 and <= 2100 && m is >= 1 and <= 12
+            ? (y, m) : null;
+
+    private string Name(Guid id) => _names.GetValueOrDefault(id, "Unbekannt");
+
+    private void Go(int delta)
+    {
+        var d = new DateOnly(_summary!.Year, _summary.Month, 1).AddMonths(delta);
+        Nav.NavigateTo($"rueckblick/{d.Year:0000}-{d.Month:00}");
+    }
+
+    private RenderFragment Delta(decimal current, decimal? previous) => __builder =>
+    {
+        if (previous is not { } p || p == 0) return;
+        var pct = (current - p) / p * 100m;
+        <span class="small @(pct >= 0 ? "delta-up" : "delta-down")">@(pct >= 0 ? "+" : "")@Format.Decimal(pct, "0") % zum Vormonat</span>
+    };
+}

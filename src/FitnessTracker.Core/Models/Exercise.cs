@@ -10,4 +10,7 @@ public class Exercise
 
     /// <summary>Archived exercises are hidden from pickers but kept so history stays intact.</summary>
     public bool IsArchived { get; set; }
+
+    /// <summary>Rest between sets for this exercise; null uses the global default.</summary>
+    public int? RestSeconds { get; set; }
 }

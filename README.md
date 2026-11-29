@@ -1,14 +1,20 @@
-# Fitness Tracker
+# Fit-Tracker
 
-A personal workout log for your phone. It installs as a PWA, works offline and keeps all data
-on the device. There are no accounts or servers, and it is built for one user.
+A personal workout log for your phone, with a German UI and the dark "Eisen" design. It installs as a
+PWA, works offline and keeps all data on the device. There are no accounts or servers, and it is built for one user.
 
 - **Fast logging:** sets are pre-filled from your last session, there are large +/- steppers, and you can copy the previous set with one tap
+- **Check off sets and set types:** working set, warm-up (A) and drop set (D). Warm-ups never count for records or volume.
+- **Rest timer:** starts when you check off a set (rest per plan, per exercise or the default). It survives reloads and vibrates when done.
+- **Plans:** e.g. Push/Pull/Legs. In *Fester Plan* (rotation) mode the next plan is suggested; in *Flexibel* mode you pick each time.
+- **Progression tip:** "all reps done last time, so +2.5 kg today", or a deload (−10 %) on a plateau. One tap applies it.
+- **Plate calculator** for barbell exercises (kg and lb plates, configurable bar weight)
 - **Progress:** estimated 1RM over time (Epley), weekly volume per muscle group, personal records, plateau alerts
-- **Dashboard:** workouts this week, weekly streak, latest PRs, volume trend
+- **Body and goals:** weight, body fat and circumferences with charts; goals for e1RM, heaviest weight, body weight and workouts per week
+- **Calendar, muscle overview and monthly review:** training days per month, sets per body region against your own 4-week average, and month-over-month comparison
 - **History:** browse, edit and delete past workouts
-- **Backup:** export and import all data as JSON (merge or replace)
-- Dark mode, kg/lb, and installable to the home screen
+- **Backup:** export and import all data as JSON (merge or replace; format v2, v1 still imports)
+- Dark (default) and light theme, kg/lb, and installable to the home screen
 
 ## Tech stack & structure
 
@@ -39,6 +45,14 @@ tests/
 | `Services/SetSuggestions` | Pre-fill: same set position from last session, then a copy of the previous set, then a default |
 | `Services/BackupService` | JSON export/import, fully validated before anything is written |
 | `Services/TrainingSummaryBuilder` | Compact training summary, intended as the payload for a future AI coach |
+| `Services/TemplateService` | Plans, starting a workout from a plan, next plan in the rotation |
+| `Services/RestTimer` | Rest timer state based on an end timestamp (no drift, survives reloads) |
+| `Analysis/ProgressionAdvisor` | Increase / repeat / add-a-rep / deload advice from the last session |
+| `Analysis/PlateCalculator` | Greedy plates per side, remainder warning |
+| `Analysis/MuscleOverview` | Working sets per body region this week vs. the 4-week average |
+| `Analysis/MonthlyReview`, `CalendarMonth` | Month summaries and the calendar grid |
+| `Analysis/GoalProgress` | Goal progress from the start value toward the target, clamped to 0–100 % |
+| `Localization/GermanLabels` | German names for muscle groups, equipment, records and so on |
 
 ### Why IndexedDB (and not EF Core + SQLite in WASM)
 
@@ -125,6 +139,15 @@ and rewrite unknown paths to `index.html`.
 - Import validates the whole file first and changes nothing if it's invalid. *Merge* adds or overwrites by id
   (exercises with the same name map onto your existing ones). *Replace all* swaps out everything.
 - Weights are stored in kg. The kg/lb setting only affects display and input.
+
+## Security
+
+- **No server and no tracking:** the app only loads its own files. A Content-Security-Policy (`index.html`) blocks
+  external hosts, inline scripts and `eval`. Fonts are bundled.
+- **Imported backups are untrusted:** they are size- and count-limited (20 MB), fully validated before anything is
+  written, and only ever rendered as escaped text.
+- Dependencies are checked with `dotnet list package --vulnerable --include-transitive`; Dependabot is enabled.
+- Training data is stored unencrypted in the browser on your device. Anyone with your unlocked phone can see it.
 
 ## Designed for later
 
