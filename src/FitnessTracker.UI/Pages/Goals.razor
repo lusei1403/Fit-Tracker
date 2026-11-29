@@ -1,0 +1,56 @@
+@page "/ziele"
+@inject GoalService GoalSvc
+@inject ExerciseService ExerciseService
+
+<PageTitle>Ziele</PageTitle>
+<div class="page">
+    <PageHeader Title="Ziele" BackHref="more">
+        <Actions><a class="btn btn-primary btn-sm" href="ziele/neu"><Icon Name="plus" Size="18" /> Neu</a></Actions>
+    </PageHeader>
+
+    @if (_goals is null)
+    {
+        <div class="spinner"></div>
+    }
+    else if (_goals.Count == 0)
+    {
+        <div class="card empty">
+            <p>Noch keine Ziele. Setz dir z. B. „Bankdrücken 100 kg“ oder „4 Trainings pro Woche“.</p>
+            <a class="btn btn-primary" href="ziele/neu" style="margin-top: 12px">Erstes Ziel</a>
+        </div>
+    }
+    else
+    {
+        @foreach (var g in _goals)
+        {
+            <section class="card">
+                <GoalBar Item="g" ExerciseName="@Name(g.Goal.ExerciseId)" />
+                <div class="row" style="justify-content: flex-end; margin-top: 6px">
+                    <button class="btn btn-sm btn-danger-ghost" @onclick="() => DeleteAsync(g.Goal)"><Icon Name="trash" Size="16" /> Löschen</button>
+                </div>
+            </section>
+        }
+    }
+</div>
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    private IReadOnlyList<GoalWithStatus>? _goals;
+    private Dictionary<Guid, string> _names = new();
+    private ConfirmDialog _confirm = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _names = (await ExerciseService.GetAllAsync(includeArchived: true)).ToDictionary(e => e.Id, e => e.Name);
+        _goals = await GoalSvc.GetWithStatusAsync();
+    }
+
+    private string? Name(Guid? id) => id is { } x ? _names.GetValueOrDefault(x, "Übung") : null;
+
+    private async Task DeleteAsync(Goal g)
+    {
+        if (!await _confirm.AskAsync("Ziel löschen?", null, "Löschen", danger: true)) return;
+        await GoalSvc.DeleteAsync(g.Id);
+        _goals = await GoalSvc.GetWithStatusAsync();
+    }
+}

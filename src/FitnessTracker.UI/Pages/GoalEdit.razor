@@ -1,0 +1,68 @@
+@page "/ziele/neu"
+@inject GoalService GoalSvc
+@inject ExerciseService ExerciseService
+@inject AppState State
+@inject NavigationManager Nav
+
+<PageTitle>Neues Ziel</PageTitle>
+<div class="page">
+    <PageHeader Title="Neues Ziel" BackHref="ziele" />
+
+    <form class="card form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+        <label class="field"><span>Art</span>
+            <select class="input" @bind="_type">
+                @foreach (var t in Enum.GetValues<GoalType>()) { <option value="@t">@Format.Enum(t)</option> }
+            </select>
+        </label>
+        @if (IsExercise)
+        {
+            <label class="field"><span>Übung</span>
+                <select class="input" @bind="_exerciseId">
+                    <option value="">– wählen –</option>
+                    @foreach (var e in _exercises) { <option value="@e.Id">@e.Name</option> }
+                </select>
+            </label>
+        }
+        <label class="field"><span>Zielwert (@TargetUnit)</span>
+            <input class="input" inputmode="decimal" @bind="_target" placeholder="@(_type == GoalType.WorkoutsPerWeek ? "z. B. 4" : "z. B. 100")" />
+        </label>
+        <label class="field"><span>Bis (optional)</span>
+            <input class="input" type="date" @bind="_deadline" />
+        </label>
+        <p class="muted small">Der Fortschritt zählt ab deinem heutigen Stand.</p>
+        <ErrorList Errors="_errors" />
+        <button type="submit" class="btn btn-primary btn-block">Ziel speichern</button>
+    </form>
+</div>
+
+@code {
+    private GoalType _type = GoalType.ExerciseOneRepMax;
+    private string _exerciseId = "";
+    private string _target = "";
+    private DateOnly? _deadline;
+    private IReadOnlyList<Exercise> _exercises = [];
+    private IReadOnlyList<string>? _errors;
+
+    private bool IsExercise => _type is GoalType.ExerciseOneRepMax or GoalType.ExerciseHeaviest;
+    private string TargetUnit => _type == GoalType.WorkoutsPerWeek ? "Trainings" : State.UnitLabel;
+
+    protected override async Task OnInitializedAsync() => _exercises = await ExerciseService.GetAllAsync();
+
+    private async Task SaveAsync()
+    {
+        _errors = null;
+        if (!decimal.TryParse(_target.Trim().Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture, out var value))
+        {
+            _errors = ["Gib einen Zielwert ein."];
+            return;
+        }
+        var target = _type == GoalType.WorkoutsPerWeek ? value : UnitConverter.ToKg(value, State.Unit);
+        Guid? exercise = IsExercise && Guid.TryParse(_exerciseId, out var id) ? id : null;
+        try
+        {
+            await GoalSvc.CreateAsync(_type, exercise, target, _deadline);
+            Nav.NavigateTo("ziele");
+        }
+        catch (ValidationException ex) { _errors = ex.Errors; }
+    }
+}

@@ -1,0 +1,99 @@
+@page "/koerper/neu"
+@page "/koerper/{Id:guid}"
+@inject MeasurementService Measurements
+@inject AppState State
+@inject NavigationManager Nav
+
+<PageTitle>Messung</PageTitle>
+<div class="page">
+    <PageHeader Title="@(IsNew ? "Messen" : "Messung")" BackHref="koerper" />
+
+    @if (_m is null)
+    {
+        <p class="empty">@(_notFound ? "Messung nicht gefunden." : "Lädt …")</p>
+    }
+    else
+    {
+        <form class="card form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+            <label class="field"><span>Datum</span>
+                <input class="input" type="date" value="@_m.Date.ToString("yyyy-MM-dd")" @onchange="e => { if (DateOnly.TryParse(e.Value?.ToString(), CultureInfo.InvariantCulture, out var d)) _m.Date = d; }" />
+            </label>
+            <div class="grid-2">
+                <label class="field"><span>Gewicht (@State.UnitLabel)</span>
+                    <input class="input" inputmode="decimal" value="@ShowWeight(_m.WeightKg)" @onchange="e => _m.WeightKg = ParseWeight(e.Value)" placeholder="–" />
+                </label>
+                <label class="field"><span>Körperfett (%)</span>
+                    <input class="input" inputmode="decimal" value="@Show(_m.BodyFatPercent)" @onchange="e => _m.BodyFatPercent = Parse(e.Value)" placeholder="–" />
+                </label>
+                <label class="field"><span>Taille (cm)</span>
+                    <input class="input" inputmode="decimal" value="@Show(_m.WaistCm)" @onchange="e => _m.WaistCm = Parse(e.Value)" placeholder="–" />
+                </label>
+                <label class="field"><span>Brust (cm)</span>
+                    <input class="input" inputmode="decimal" value="@Show(_m.ChestCm)" @onchange="e => _m.ChestCm = Parse(e.Value)" placeholder="–" />
+                </label>
+                <label class="field"><span>Arm (cm)</span>
+                    <input class="input" inputmode="decimal" value="@Show(_m.ArmCm)" @onchange="e => _m.ArmCm = Parse(e.Value)" placeholder="–" />
+                </label>
+                <label class="field"><span>Oberschenkel (cm)</span>
+                    <input class="input" inputmode="decimal" value="@Show(_m.ThighCm)" @onchange="e => _m.ThighCm = Parse(e.Value)" placeholder="–" />
+                </label>
+                <label class="field"><span>Hüfte (cm)</span>
+                    <input class="input" inputmode="decimal" value="@Show(_m.HipCm)" @onchange="e => _m.HipCm = Parse(e.Value)" placeholder="–" />
+                </label>
+            </div>
+            <p class="muted small">Alles optional – trag nur ein, was du gemessen hast.</p>
+            <ErrorList Errors="_errors" />
+            <button type="submit" class="btn btn-primary btn-block">Speichern</button>
+        </form>
+        @if (!IsNew)
+        {
+            <button class="btn btn-danger-ghost btn-block" @onclick="DeleteAsync"><Icon Name="trash" Size="18" /> Messung löschen</button>
+        }
+    }
+</div>
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+
+    private bool IsNew => Id is null;
+    private BodyMeasurement? _m;
+    private bool _notFound;
+    private IReadOnlyList<string>? _errors;
+    private ConfirmDialog _confirm = default!;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsNew) { _m = new BodyMeasurement { Date = DateOnly.FromDateTime(DateTime.Now) }; return; }
+        _m = await Measurements.GetAsync(Id!.Value);
+        _notFound = _m is null;
+    }
+
+    private static string Show(decimal? v) => v is { } x ? Format.Decimal(x, "0.##") : "";
+    private string ShowWeight(decimal? kg) => kg is { } x ? Format.Number(x, State.Unit) : "";
+
+    private static decimal? Parse(object? v)
+    {
+        var s = v?.ToString()?.Trim().Replace(',', '.');
+        return decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out var d) ? Math.Round(d, 2) : null;
+    }
+
+    private decimal? ParseWeight(object? v) => Parse(v) is { } x ? UnitConverter.ToKg(x, State.Unit) : null;
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            await Measurements.SaveAsync(_m!);
+            Nav.NavigateTo("koerper");
+        }
+        catch (ValidationException ex) { _errors = ex.Errors; }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (!await _confirm.AskAsync("Messung löschen?", null, "Löschen", danger: true)) return;
+        await Measurements.DeleteAsync(_m!.Id);
+        Nav.NavigateTo("koerper");
+    }
+}
