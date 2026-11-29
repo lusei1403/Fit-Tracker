@@ -1,0 +1,209 @@
+@page "/history/{Id:guid}"
+@inject WorkoutService Workouts
+@inject ExerciseService ExerciseService
+@inject AppState State
+@inject NavigationManager Nav
+
+<PageTitle>Workout</PageTitle>
+<div class="page">
+    @if (_workout is null)
+    {
+        <PageHeader Title="Workout" BackHref="history" />
+        @if (_notFound) { <p class="empty">Workout not found.</p> } else { <div class="spinner"></div> }
+    }
+    else if (_editing)
+    {
+        <PageHeader Title="Edit workout" Subtitle="Changes are saved immediately">
+            <Actions><button class="btn btn-primary btn-sm" @onclick="DoneEditingAsync">Done</button></Actions>
+        </PageHeader>
+        <div class="card form">
+            <label class="field">
+                <span>Date &amp; start time</span>
+                <input class="input" type="datetime-local" value="@_workout.StartedAt.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)"
+                       @onchange="ChangeStartAsync" />
+            </label>
+            <label class="field">
+                <span>Duration (minutes)</span>
+                <input class="input" type="number" inputmode="numeric" min="0" max="1440" value="@DurationMinutes" @onchange="ChangeDurationAsync" />
+            </label>
+            <label class="field">
+                <span>Notes</span>
+                <textarea class="input" maxlength="@Limits.MaxNotesLength" value="@_workout.Notes" @onchange="ChangeNotesAsync"></textarea>
+            </label>
+        </div>
+        <WorkoutEditor @ref="_editor" Workout="_workout" Exercises="_exercises" />
+        <ErrorList Errors="_errors" />
+        <button class="btn btn-block" @onclick="() => _pickerOpen = true"><Icon Name="plus" /> Add exercise</button>
+        <ExercisePicker @bind-Open="_pickerOpen" Exercises="_exercises"
+                        AlreadyAdded="@_workout.Exercises.Select(e => e.ExerciseId).ToHashSet()" OnPick="AddExerciseAsync" />
+    }
+    else
+    {
+        <PageHeader Title="@Format.Date(_workout.StartedAt)" BackHref="history"
+                    Subtitle="@($"{Format.Time(_workout.StartedAt)} · {Format.Duration((_workout.CompletedAt ?? _workout.StartedAt) - _workout.StartedAt)}")">
+            <Actions>
+                <button class="icon-btn" aria-label="Edit workout" @onclick="() => _editing = true"><Icon Name="edit" /></button>
+                <button class="icon-btn danger" aria-label="Delete workout" @onclick="DeleteAsync"><Icon Name="trash" /></button>
+            </Actions>
+        </PageHeader>
+
+        @if (Finished)
+        {
+            <div class="alert alert-good"><strong>Workout saved. Nice work! 💪</strong></div>
+        }
+
+        <div class="grid-3">
+            <div class="stat"><div class="stat-label">Exercises</div><div class="stat-value num">@_workout.Exercises.Count</div></div>
+            <div class="stat"><div class="stat-label">Sets</div><div class="stat-value num">@_workout.AllSets.Count()</div></div>
+            <div class="stat"><div class="stat-label">Volume</div><div class="stat-value num">@Format.Volume(VolumeAnalyzer.WorkoutVolume(_workout), State.Unit)<span class="stat-unit">@State.UnitLabel</span></div></div>
+        </div>
+
+        @if (_prs.Count > 0)
+        {
+            <section class="card">
+                <div class="card-head"><h2><Icon Name="trophy" Size="20" Class="inline" /> New personal records</h2></div>
+                <ul class="list" style="border:none">
+                    @foreach (var pr in _prs)
+                    {
+                        <li class="list-row" style="padding:8px 0;min-height:0">
+                            <div class="list-main">
+                                <div class="list-title">@Name(pr.ExerciseId)</div>
+                                <div class="muted small">@Format.RecordLabel(pr.Type)</div>
+                            </div>
+                            <span class="badge badge-good">@PrValue(pr)</span>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_workout.Notes))
+        {
+            <div class="card"><p style="white-space:pre-wrap">@_workout.Notes</p></div>
+        }
+
+        @foreach (var we in _workout.Exercises.OrderBy(e => e.Order))
+        {
+            var best = we.Sets.Count == 0 ? 0 : we.Sets.Max(s => OneRepMax.Epley(s.WeightKg, s.Reps));
+            <section class="card">
+                <div class="card-head">
+                    <h3>@Name(we.ExerciseId)</h3>
+                    @if (best > 0) { <span class="muted small">e1RM @Format.Weight(best, State.Unit)</span> }
+                </div>
+                <table class="data-table">
+                    <thead><tr><th>Set</th><th>@State.UnitLabel</th><th>Reps</th><th>RPE</th></tr></thead>
+                    <tbody>
+                        @{ var n = 1; }
+                        @foreach (var s in we.OrderedSets)
+                        {
+                            <tr><td>@(n++)</td><td>@(s.WeightKg == 0 ? "BW" : Format.Number(s.WeightKg, State.Unit))</td><td>@s.Reps</td><td>@(s.Rpe?.ToString("0.#", CultureInfo.InvariantCulture) ?? "–")</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+    }
+</div>
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [SupplyParameterFromQuery(Name = "finished")] public bool Finished { get; set; }
+
+    private Workout? _workout;
+    private bool _notFound, _editing, _pickerOpen;
+    private IReadOnlyList<Exercise> _exercises = [];
+    private List<PersonalRecordEvent> _prs = [];
+    private IReadOnlyList<string>? _errors;
+    private WorkoutEditor? _editor;
+    private ConfirmDialog _confirm = default!;
+
+    private int DurationMinutes => (int)((_workout!.CompletedAt ?? _workout.StartedAt) - _workout.StartedAt).TotalMinutes;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _exercises = await ExerciseService.GetAllAsync(includeArchived: true);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _workout = await Workouts.GetAsync(Id);
+        _notFound = _workout is null;
+        if (_workout is null) return;
+        var all = await Workouts.GetAllAsync();
+        _prs = PersonalRecordAnalyzer.GetRecordEvents(all).Where(e => e.Set.WorkoutId == Id).ToList();
+    }
+
+    private string Name(Guid id) => _exercises.FirstOrDefault(e => e.Id == id)?.Name ?? "Unknown exercise";
+
+    private string PrValue(PersonalRecordEvent pr) => pr.Type == RecordType.MostReps
+        ? $"{pr.Value:0} reps"
+        : Format.Weight(pr.Value, State.Unit);
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            await Workouts.SaveAsync(_workout!);
+            _errors = null;
+        }
+        catch (ValidationException ex)
+        {
+            _errors = ex.Errors;
+        }
+    }
+
+    private async Task ChangeStartAsync(ChangeEventArgs e)
+    {
+        if (!DateTime.TryParse(e.Value?.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)) return;
+        var duration = (_workout!.CompletedAt ?? _workout.StartedAt) - _workout.StartedAt;
+        _workout.StartedAt = start;
+        _workout.CompletedAt = start + duration;
+        await SaveAsync();
+    }
+
+    private async Task ChangeDurationAsync(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var minutes) || minutes < 0 || minutes > 1440) return;
+        _workout!.CompletedAt = _workout.StartedAt.AddMinutes(minutes);
+        await SaveAsync();
+    }
+
+    private async Task ChangeNotesAsync(ChangeEventArgs e)
+    {
+        _workout!.Notes = e.Value?.ToString();
+        await SaveAsync();
+    }
+
+    private async Task AddExerciseAsync(Guid exerciseId)
+    {
+        await Workouts.AddExerciseAsync(_workout!, exerciseId);
+        if (_editor is not null) await _editor.RefreshAsync();
+    }
+
+    private async Task DoneEditingAsync()
+    {
+        _workout!.Exercises.RemoveAll(e => e.Sets.Count == 0);
+        await SaveAsync();
+        if (_errors is not null) return;
+        if (_workout.Exercises.Count == 0)
+        {
+            if (await _confirm.AskAsync("Workout is empty", "Delete this workout?", "Delete", danger: true))
+            {
+                await Workouts.DeleteAsync(_workout.Id);
+                Nav.NavigateTo("history");
+            }
+            return;
+        }
+        _editing = false;
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (!await _confirm.AskAsync("Delete workout?", "This cannot be undone.", "Delete", danger: true)) return;
+        await Workouts.DeleteAsync(Id);
+        Nav.NavigateTo("history");
+    }
+}

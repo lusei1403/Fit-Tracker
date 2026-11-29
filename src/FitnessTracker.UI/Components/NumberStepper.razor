@@ -1,0 +1,49 @@
+@* Big-touch number input with −/+ buttons. Accepts "," or "." as decimal separator. *@
+<div class="stepper @(Invalid ? "invalid" : "")">
+    <button type="button" aria-label="Decrease @Label" @onclick="() => CommitAsync(Value - Step)"><Icon Name="minus" Size="20" /></button>
+    <input @key="_version" type="text" inputmode="@(AllowDecimals ? "decimal" : "numeric")" enterkeyhint="done" aria-label="@Label"
+           value="@Display" @onchange="OnInput" onfocus="this.select()" />
+    <button type="button" aria-label="Increase @Label" @onclick="() => CommitAsync(Value + Step)"><Icon Name="plus" Size="20" /></button>
+</div>
+
+@code {
+    [Parameter] public decimal Value { get; set; }
+    [Parameter] public decimal Step { get; set; } = 1;
+    [Parameter] public decimal Min { get; set; }
+    [Parameter] public bool AllowDecimals { get; set; }
+    [Parameter] public string Label { get; set; } = "value";
+    [Parameter] public bool Invalid { get; set; }
+    [Parameter] public EventCallback<decimal> ValueChanged { get; set; }
+
+    private string Display => Value.ToString(AllowDecimals ? "0.##" : "0", CultureInfo.InvariantCulture);
+
+    // Bumped on every typed edit so the input is recreated and always shows the accepted value,
+    // even when the parent rejects the edit and Value does not change.
+    private int _version;
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        _version++;
+        var raw = (e.Value?.ToString() ?? "").Trim().Replace(',', '.');
+        if (decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out var v))
+        {
+            if (!AllowDecimals) v = Math.Round(v, 0);
+            await ValueChanged.InvokeAsync(Math.Round(v, 2));
+        }
+        else
+        {
+            // Unparseable: re-render the previous value.
+            await ValueChanged.InvokeAsync(Value);
+        }
+        StateHasChanged();
+    }
+
+    private Task CommitAsync(decimal v)
+    {
+        if (v < Min) v = Min;
+        // Snap to the step grid so +/− after a typed 81.3 lands on 82.5 / 80.
+        if (Step > 0 && v % Step != 0)
+            v = v > Value ? Math.Ceiling(Value / Step) * Step : Math.Floor(Value / Step) * Step;
+        return ValueChanged.InvokeAsync(v);
+    }
+}
