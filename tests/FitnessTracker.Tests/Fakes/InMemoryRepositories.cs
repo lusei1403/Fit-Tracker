@@ -66,7 +66,7 @@ public class TestApp
     public TemplateService TemplateService => new(Templates, Workouts, Exercises, Settings, WorkoutService);
     public MeasurementService MeasurementService => new(Measurements);
     public GoalService GoalService => new(Goals, Workouts, Measurements, Exercises, Time);
-    public BackupService BackupService => new(Exercises, Workouts, Settings, Time);
+    public BackupService BackupService => new(Exercises, Workouts, Settings, Templates, Goals, Measurements, Time);
 
     public async Task<TestApp> SeededAsync()
     {
