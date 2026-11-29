@@ -1,0 +1,58 @@
+@page "/history"
+@inject WorkoutService Workouts
+@inject ExerciseService ExerciseService
+@inject AppState State
+
+<PageTitle>History</PageTitle>
+<div class="page">
+    <PageHeader Title="History" Subtitle="@(_history is null ? null : $"{_history.Count} workout(s)")" />
+
+    @if (_history is null)
+    {
+        <div class="spinner"></div>
+    }
+    else if (_history.Count == 0)
+    {
+        <div class="card empty">
+            <p>No workouts yet.</p>
+            <a class="btn btn-primary" href="workout" style="margin-top:12px">Start your first workout</a>
+        </div>
+    }
+    else
+    {
+        @foreach (var month in _history.GroupBy(w => new DateTime(w.StartedAt.Year, w.StartedAt.Month, 1)))
+        {
+            <div class="section-label">@month.Key.ToString("MMMM yyyy", CultureInfo.InvariantCulture)</div>
+            <ul class="list">
+                @foreach (var w in month)
+                {
+                    <li>
+                        <a class="list-row" href="history/@w.Id">
+                            <div class="list-main">
+                                <div class="list-title">@Format.Date(w.StartedAt)</div>
+                                <div class="list-sub">@string.Join(", ", w.Exercises.OrderBy(e => e.Order).Select(e => Name(e.ExerciseId)))</div>
+                            </div>
+                            <div class="list-meta num">
+                                <div>@w.AllSets.Count() sets</div>
+                                <div>@Format.Volume(VolumeAnalyzer.WorkoutVolume(w), State.Unit) @State.UnitLabel</div>
+                            </div>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</div>
+
+@code {
+    private IReadOnlyList<Workout>? _history;
+    private Dictionary<Guid, string> _names = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _names = (await ExerciseService.GetAllAsync(includeArchived: true)).ToDictionary(e => e.Id, e => e.Name);
+        _history = await Workouts.GetHistoryAsync();
+    }
+
+    private string Name(Guid id) => _names.GetValueOrDefault(id, "Unknown");
+}

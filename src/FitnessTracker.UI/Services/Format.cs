@@ -24,7 +24,9 @@ public static class Format
         return v >= 10_000 ? (v / 1000).ToString("0.#", Inv) + "k" : v.ToString("#,0", Inv);
     }
 
-    public static string Date(DateTime d) => d.ToString("ddd d MMM yyyy", Inv);
+    /// <summary>"Sun 29 Nov", or "Sun 29 Nov 2025" outside the current year.</summary>
+    public static string Date(DateTime d) =>
+        d.ToString(d.Year == DateTime.Now.Year ? "ddd d MMM" : "ddd d MMM yyyy", Inv);
     public static string ShortDate(DateOnly d) => d.ToString("d MMM", Inv);
     public static string Time(DateTime d) => d.ToString("HH:mm", Inv);
 
