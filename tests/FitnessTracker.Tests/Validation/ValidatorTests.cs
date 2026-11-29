@@ -17,14 +17,14 @@ public class SetValidatorTests
     }
 
     [Theory]
-    [InlineData(-0.5, 5, null, "negative")]
-    [InlineData(1000.5, 5, null, "exceed")]
-    [InlineData(50, 0, null, "at least 1")]
-    [InlineData(50, -3, null, "at least 1")]
-    [InlineData(50, 1001, null, "exceed")]
-    [InlineData(50, 5, 0.5, "between 1 and 10")]
-    [InlineData(50, 5, 11.0, "between 1 and 10")]
-    [InlineData(50, 5, 7.3, "0.5")]
+    [InlineData(-0.5, 5, null, "negativ")]
+    [InlineData(1000.5, 5, null, "höchstens")]
+    [InlineData(50, 0, null, "Mindestens 1")]
+    [InlineData(50, -3, null, "Mindestens 1")]
+    [InlineData(50, 1001, null, "höchstens")]
+    [InlineData(50, 5, 0.5, "zwischen 1 und 10")]
+    [InlineData(50, 5, 11.0, "zwischen 1 und 10")]
+    [InlineData(50, 5, 7.3, "0,5")]
     public void Invalid_sets_report_errors(decimal weight, int reps, double? rpe, string expected)
     {
         var errors = SetValidator.Validate(weight, reps, (decimal?)rpe);
@@ -48,7 +48,7 @@ public class ExerciseValidatorTests
     public void Requires_name()
     {
         var errors = ExerciseValidator.Validate(new Exercise { Name = "   " }, []);
-        Assert.Contains("Name is required.", errors);
+        Assert.Contains("Name fehlt.", errors);
     }
 
     [Fact]

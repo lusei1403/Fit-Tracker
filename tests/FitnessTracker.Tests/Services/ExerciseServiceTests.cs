@@ -13,8 +13,8 @@ public class ExerciseServiceTests
         Assert.InRange(SeedData.Exercises.Count, 18, 25);
         Assert.Equal(SeedData.Exercises.Count, SeedData.Exercises.Select(e => e.Id).Distinct().Count());
         Assert.All(SeedData.Exercises, e => Assert.Empty(ExerciseValidator.Validate(e, SeedData.Exercises)));
-        Assert.Contains(SeedData.Exercises, e => e.Name == "Bench Press");
-        Assert.Contains(SeedData.Exercises, e => e.Name == "Deadlift");
+        Assert.Contains(SeedData.Exercises, e => e.Name == "Bankdrücken");
+        Assert.Contains(SeedData.Exercises, e => e.Name == "Kreuzheben");
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class ExerciseServiceTests
         await svc.SaveAsync(e);
         Assert.Equal("Face Pull", (await svc.GetAsync(e.Id))!.Name);
 
-        await Assert.ThrowsAsync<ValidationException>(() => svc.SaveAsync(new Exercise { Name = "bench press" }));
+        await Assert.ThrowsAsync<ValidationException>(() => svc.SaveAsync(new Exercise { Name = "bankdrücken" }));
     }
 
     [Fact]
@@ -63,10 +63,36 @@ public class ExerciseServiceTests
         await app.WorkoutService.AddExerciseAsync(w, bench);
 
         var ex = await Assert.ThrowsAsync<ValidationException>(() => app.ExerciseService.DeleteAsync(bench));
-        Assert.Contains("Archive", ex.Message);
+        Assert.Contains("Archiviere", ex.Message);
 
         var unused = SeedData.Exercises[1].Id;
         await app.ExerciseService.DeleteAsync(unused);
         Assert.Null(await app.ExerciseService.GetAsync(unused));
+    }
+
+    [Fact]
+    public async Task Legacy_english_seed_names_are_renamed_once_unless_user_changed_them()
+    {
+        var app = new TestApp();
+        var bench = new Exercise { Id = SeedData.Exercises[0].Id, Name = "Bench Press", MuscleGroup = MuscleGroup.Chest };
+        var squat = new Exercise { Id = SeedData.Exercises.Single(e => e.Name == "Kniebeuge").Id, Name = "My Squat", MuscleGroup = MuscleGroup.Quadriceps };
+        await app.Exercises.SaveAsync(bench);
+        await app.Exercises.SaveAsync(squat);
+        var s = await app.Settings.GetAsync();
+        s.ExercisesSeeded = true;
+        await app.Settings.SaveAsync(s);
+
+        await app.ExerciseService.EnsureSeededAsync();
+
+        Assert.Equal("Bankdrücken", (await app.Exercises.GetAsync(bench.Id))!.Name);
+        Assert.Equal("My Squat", (await app.Exercises.GetAsync(squat.Id))!.Name);
+        Assert.True((await app.Settings.GetAsync()).SeedNamesLocalized);
+
+        // Runs only once: a later manual rename back to English stays.
+        var b = (await app.Exercises.GetAsync(bench.Id))!;
+        b.Name = "Bench Press";
+        await app.Exercises.SaveAsync(b);
+        await app.ExerciseService.EnsureSeededAsync();
+        Assert.Equal("Bench Press", (await app.Exercises.GetAsync(bench.Id))!.Name);
     }
 }

@@ -7,7 +7,7 @@ namespace FitnessTracker.Tests.Services;
 
 public class BackupServiceTests
 {
-    private static readonly Guid Bench = SeedData.Exercises.Single(e => e.Name == "Bench Press").Id;
+    private static readonly Guid Bench = SeedData.Exercises.Single(e => e.Name == "Bankdrücken").Id;
 
     private static async Task<TestApp> AppWithWorkoutAsync()
     {
@@ -68,7 +68,7 @@ public class BackupServiceTests
     public async Task Merge_keeps_local_data_and_maps_same_named_exercises()
     {
         var app = await AppWithWorkoutAsync();
-        var foreignBench = new Exercise { Name = "bench press", MuscleGroup = MuscleGroup.Chest };
+        var foreignBench = new Exercise { Name = "bankdrücken", MuscleGroup = MuscleGroup.Chest };
         var newEx = new Exercise { Name = "Face Pull", MuscleGroup = MuscleGroup.Shoulders, Equipment = Equipment.Cable };
         var foreignWorkout = TestData.Workout(TestData.Day(2026, 11, 1), foreignBench, (100, 3));
         var doc = new BackupDocument { App = BackupDocument.AppId, Exercises = [foreignBench, newEx], Workouts = [foreignWorkout] };
@@ -101,8 +101,8 @@ public class BackupServiceTests
             new BackupDocument { App = BackupDocument.AppId, Exercises = [ex], Workouts = [bad, dangling] }, JsonDefaults.Options);
 
         var err = Assert.Throws<ValidationException>(() => BackupService.Parse(json));
-        Assert.Contains(err.Errors, e => e.Contains("negative"));
-        Assert.Contains(err.Errors, e => e.Contains("not in the backup"));
+        Assert.Contains(err.Errors, e => e.Contains("negativ"));
+        Assert.Contains(err.Errors, e => e.Contains("nicht im Backup"));
     }
 
     [Fact]

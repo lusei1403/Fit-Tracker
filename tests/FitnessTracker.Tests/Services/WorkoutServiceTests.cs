@@ -7,8 +7,8 @@ namespace FitnessTracker.Tests.Services;
 
 public class WorkoutServiceTests
 {
-    private static readonly Guid Bench = SeedData.Exercises.Single(e => e.Name == "Bench Press").Id;
-    private static readonly Guid PullUp = SeedData.Exercises.Single(e => e.Name == "Pull-Up").Id;
+    private static readonly Guid Bench = SeedData.Exercises.Single(e => e.Name == "Bankdrücken").Id;
+    private static readonly Guid PullUp = SeedData.Exercises.Single(e => e.Name == "Klimmzug").Id;
 
     [Fact]
     public async Task Start_returns_existing_active_workout()

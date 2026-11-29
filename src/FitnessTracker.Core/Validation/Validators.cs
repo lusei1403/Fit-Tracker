@@ -19,14 +19,14 @@ public static class SetValidator
     public static IReadOnlyList<string> Validate(decimal weightKg, int reps, decimal? rpe)
     {
         var errors = new List<string>();
-        if (weightKg < 0) errors.Add("Weight cannot be negative.");
-        if (weightKg > Limits.MaxWeightKg) errors.Add($"Weight cannot exceed {Limits.MaxWeightKg} kg.");
-        if (reps < 1) errors.Add("Reps must be at least 1.");
-        if (reps > Limits.MaxReps) errors.Add($"Reps cannot exceed {Limits.MaxReps}.");
+        if (weightKg < 0) errors.Add("Gewicht darf nicht negativ sein.");
+        if (weightKg > Limits.MaxWeightKg) errors.Add($"Gewicht darf höchstens {Limits.MaxWeightKg:0} kg sein.");
+        if (reps < 1) errors.Add("Mindestens 1 Wiederholung.");
+        if (reps > Limits.MaxReps) errors.Add($"Wiederholungen dürfen höchstens {Limits.MaxReps} sein.");
         if (rpe is { } r)
         {
-            if (r < Limits.MinRpe || r > Limits.MaxRpe) errors.Add("RPE must be between 1 and 10.");
-            else if (r * 2 != decimal.Truncate(r * 2)) errors.Add("RPE must be in steps of 0.5.");
+            if (r < Limits.MinRpe || r > Limits.MaxRpe) errors.Add("RPE muss zwischen 1 und 10 liegen.");
+            else if (r * 2 != decimal.Truncate(r * 2)) errors.Add("RPE nur in 0,5er-Schritten.");
         }
         return errors;
     }
@@ -44,14 +44,14 @@ public static class ExerciseValidator
     {
         var errors = new List<string>();
         var name = exercise.Name?.Trim() ?? string.Empty;
-        if (name.Length == 0) errors.Add("Name is required.");
+        if (name.Length == 0) errors.Add("Name fehlt.");
         if (name.Length > Limits.MaxExerciseNameLength)
-            errors.Add($"Name cannot exceed {Limits.MaxExerciseNameLength} characters.");
-        if (!Enum.IsDefined(exercise.MuscleGroup)) errors.Add("Unknown muscle group.");
-        if (!Enum.IsDefined(exercise.Equipment)) errors.Add("Unknown equipment.");
+            errors.Add($"Name darf höchstens {Limits.MaxExerciseNameLength} Zeichen haben.");
+        if (!Enum.IsDefined(exercise.MuscleGroup)) errors.Add("Unbekannte Muskelgruppe.");
+        if (!Enum.IsDefined(exercise.Equipment)) errors.Add("Unbekannte Ausrüstung.");
         if (name.Length > 0 && existing.Any(e => e.Id != exercise.Id
                 && string.Equals(e.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)))
-            errors.Add($"An exercise named \"{name}\" already exists.");
+            errors.Add($"Es gibt schon eine Übung „{name}“.");
         return errors;
     }
 }
@@ -62,9 +62,9 @@ public static class WorkoutValidator
     {
         var errors = new List<string>();
         if (workout.CompletedAt is { } end && end < workout.StartedAt)
-            errors.Add("Workout cannot end before it starts.");
+            errors.Add("Das Training kann nicht vor seinem Start enden.");
         if ((workout.Notes?.Length ?? 0) > Limits.MaxNotesLength)
-            errors.Add($"Notes cannot exceed {Limits.MaxNotesLength} characters.");
+            errors.Add($"Notizen dürfen höchstens {Limits.MaxNotesLength} Zeichen haben.");
         foreach (var set in workout.AllSets)
             errors.AddRange(SetValidator.Validate(set));
         return errors.Distinct().ToList();

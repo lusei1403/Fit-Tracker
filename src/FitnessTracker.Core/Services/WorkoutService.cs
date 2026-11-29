@@ -40,7 +40,7 @@ public class WorkoutService(IWorkoutRepository workouts, IExerciseRepository exe
     /// <summary>Adds an exercise with one set pre-filled from the last session.</summary>
     public async Task<WorkoutExercise> AddExerciseAsync(Workout workout, Guid exerciseId)
     {
-        _ = await exercises.GetAsync(exerciseId) ?? throw new ValidationException("Exercise not found.");
+        _ = await exercises.GetAsync(exerciseId) ?? throw new ValidationException("Übung nicht gefunden.");
         var we = new WorkoutExercise
         {
             ExerciseId = exerciseId,

@@ -7,8 +7,8 @@ namespace FitnessTracker.Tests.Services;
 
 public class TemplateServiceTests
 {
-    private static readonly Guid Bench = SeedData.Exercises.Single(e => e.Name == "Bench Press").Id;
-    private static readonly Guid Row = SeedData.Exercises.Single(e => e.Name == "Barbell Row").Id;
+    private static readonly Guid Bench = SeedData.Exercises.Single(e => e.Name == "Bankdrücken").Id;
+    private static readonly Guid Row = SeedData.Exercises.Single(e => e.Name == "Langhantelrudern").Id;
 
     private static WorkoutTemplate Plan(string name, params (Guid ex, int sets, int reps)[] items) => new()
     {

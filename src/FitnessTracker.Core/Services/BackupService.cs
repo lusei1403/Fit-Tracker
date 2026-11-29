@@ -83,13 +83,13 @@ public class BackupService(
         }
         catch (JsonException ex)
         {
-            throw new ValidationException($"The file is not a valid backup: {ex.Message}");
+            throw new ValidationException($"Die Datei ist kein gültiges Backup: {ex.Message}");
         }
 
         if (doc is null || doc.App != BackupDocument.AppId)
-            throw new ValidationException("The file is not a FitnessTracker backup.");
+            throw new ValidationException("Die Datei ist kein Fit-Tracker-Backup.");
         if (doc.FormatVersion > BackupDocument.CurrentFormatVersion)
-            throw new ValidationException("This backup was made by a newer version of the app.");
+            throw new ValidationException("Dieses Backup stammt von einer neueren App-Version.");
 
         doc.Exercises ??= new();
         doc.Workouts ??= new();
@@ -111,26 +111,26 @@ public class BackupService(
 
         void NoDuplicates<T>(IEnumerable<T> items, Func<T, Guid> id, string what)
         {
-            if (items.GroupBy(id).Any(g => g.Count() > 1)) errors.Add($"Backup contains duplicate {what} ids.");
+            if (items.GroupBy(id).Any(g => g.Count() > 1)) errors.Add($"Doppelte IDs im Backup ({what}).");
         }
-        NoDuplicates(doc.Exercises, e => e.Id, "exercise");
-        NoDuplicates(doc.Workouts, w => w.Id, "workout");
-        NoDuplicates(doc.Templates, t => t.Id, "plan");
-        NoDuplicates(doc.Goals, g => g.Id, "goal");
-        NoDuplicates(doc.Measurements, m => m.Id, "measurement");
+        NoDuplicates(doc.Exercises, e => e.Id, "Übungen");
+        NoDuplicates(doc.Workouts, w => w.Id, "Trainings");
+        NoDuplicates(doc.Templates, t => t.Id, "Pläne");
+        NoDuplicates(doc.Goals, g => g.Id, "Ziele");
+        NoDuplicates(doc.Measurements, m => m.Id, "Messungen");
 
         foreach (var e in doc.Exercises)
-            errors.AddRange(ExerciseValidator.Validate(e, doc.Exercises).Select(m => $"Exercise \"{e.Name}\": {m}"));
+            errors.AddRange(ExerciseValidator.Validate(e, doc.Exercises).Select(m => $"Übung „{e.Name}“: {m}"));
 
         var knownExercises = doc.Exercises.Select(e => e.Id).ToHashSet();
         foreach (var w in doc.Workouts)
         {
             w.Exercises ??= new();
             foreach (var we in w.Exercises) we.Sets ??= new();
-            var label = $"Workout {w.StartedAt:yyyy-MM-dd}";
+            var label = $"Training vom {w.StartedAt:dd.MM.yyyy}";
             errors.AddRange(WorkoutValidator.Validate(w).Select(m => $"{label}: {m}"));
             if (w.Exercises.Any(we => !knownExercises.Contains(we.ExerciseId)))
-                errors.Add($"{label}: references an exercise that is not in the backup.");
+                errors.Add($"{label}: verweist auf eine Übung, die nicht im Backup ist.");
         }
 
         foreach (var t in doc.Templates)
@@ -141,7 +141,7 @@ public class BackupService(
         foreach (var g in doc.Goals)
             errors.AddRange(GoalValidator.Validate(g, knownExercises).Select(m => $"Ziel: {m}"));
         foreach (var m in doc.Measurements)
-            errors.AddRange(MeasurementValidator.Validate(m).Select(e => $"Messung {m.Date:yyyy-MM-dd}: {e}"));
+            errors.AddRange(MeasurementValidator.Validate(m).Select(e => $"Messung vom {m.Date:dd.MM.yyyy}: {e}"));
         if (doc.Settings is { } s)
         {
             if (s.DefaultRestSeconds is < 0 or > TemplateValidator.MaxRestSeconds) errors.Add("Einstellungen: ungültige Pausenzeit.");
