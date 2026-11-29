@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace FitnessTracker.Core.Models;
 
 /// <summary>A training session. Aggregate root: owns its exercises and their sets.</summary>
@@ -15,10 +17,13 @@ public class Workout
 
     public List<WorkoutExercise> Exercises { get; set; } = new();
 
+    [JsonIgnore]
     public bool IsCompleted => CompletedAt is not null;
 
+    [JsonIgnore]
     public DateOnly Date => DateOnly.FromDateTime(StartedAt);
 
+    [JsonIgnore]
     public IEnumerable<SetEntry> AllSets => Exercises.SelectMany(e => e.Sets);
 }
 
@@ -31,6 +36,7 @@ public class WorkoutExercise
     public string? Notes { get; set; }
     public List<SetEntry> Sets { get; set; } = new();
 
+    [JsonIgnore]
     public IEnumerable<SetEntry> OrderedSets => Sets.OrderBy(s => s.Order);
 }
 
@@ -45,5 +51,6 @@ public class SetEntry
     /// <summary>Optional rate of perceived exertion, 1–10 in 0.5 steps.</summary>
     public decimal? Rpe { get; set; }
 
+    [JsonIgnore]
     public decimal Volume => WeightKg * Reps;
 }
