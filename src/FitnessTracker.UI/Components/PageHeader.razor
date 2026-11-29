@@ -1,0 +1,18 @@
+<header class="page-header">
+    @if (BackHref is not null)
+    {
+        <a class="icon-btn" href="@BackHref" aria-label="Back"><Icon Name="chevron-left" /></a>
+    }
+    <div class="page-header-title">
+        <h1 tabindex="-1">@Title</h1>
+        @if (Subtitle is not null) { <p class="muted small">@Subtitle</p> }
+    </div>
+    <div class="page-header-actions">@Actions</div>
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? BackHref { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

@@ -113,7 +113,7 @@ public class BackupServiceTests
     }
 
     [Fact]
-    public async Task File_name_contains_date()
+    public void File_name_contains_date()
     {
         var app = new TestApp();
         Assert.Equal("fitness-backup-2026-11-26.json", app.BackupService.SuggestedFileName());
