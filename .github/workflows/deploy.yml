@@ -36,7 +36,7 @@ jobs:
           # Jekyll would hide the _framework and _content folders.
           touch out/wwwroot/.nojekyll
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
           path: out/wwwroot
