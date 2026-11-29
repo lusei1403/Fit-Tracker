@@ -65,7 +65,7 @@ public class WorkoutService(IWorkoutRepository workouts, IExerciseRepository exe
     {
         var last = we.OrderedSets.LastOrDefault();
         if (last is null) return await AddSetAsync(workout, we);
-        var set = new SetEntry { Order = NextOrder(we), WeightKg = last.WeightKg, Reps = last.Reps, Rpe = last.Rpe, Type = last.Type, IsCompleted = false };
+        var set = new SetEntry { Order = NextOrder(we), WeightKg = last.WeightKg, Reps = last.Reps, Rpe = last.Rpe, Type = last.Type, IsCompleted = workout.IsCompleted };
         we.Sets.Add(set);
         await workouts.SaveAsync(workout);
         return set;
@@ -168,7 +168,8 @@ public class WorkoutService(IWorkoutRepository workouts, IExerciseRepository exe
     {
         var exercise = await exercises.GetAsync(we.ExerciseId);
         var s = SetSuggestions.Suggest(await workouts.GetAllAsync(), workout.Id, we, exercise?.Equipment ?? Equipment.Other);
-        var set = new SetEntry { Order = NextOrder(we), WeightKg = s.WeightKg, Reps = s.Reps, Rpe = s.Rpe, Type = s.Type, IsCompleted = false };
+        // In a finished workout (editing history) there is no check-off, so new sets count as done.
+        var set = new SetEntry { Order = NextOrder(we), WeightKg = s.WeightKg, Reps = s.Reps, Rpe = s.Rpe, Type = s.Type, IsCompleted = workout.IsCompleted };
         we.Sets.Add(set);
         return set;
     }

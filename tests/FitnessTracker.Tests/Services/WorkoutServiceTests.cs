@@ -297,4 +297,23 @@ public class WorkoutServiceTests
         Assert.Equal((40m, SetType.Warmup), (we2.Sets[0].WeightKg, we2.Sets[0].Type));
         Assert.Equal((80m, SetType.Working), (second.WeightKg, second.Type));
     }
+
+    [Fact]
+    public async Task Sets_added_to_a_finished_workout_count_as_completed()
+    {
+        var app = await new TestApp().SeededAsync();
+        var svc = app.WorkoutService;
+        var w = await svc.StartAsync();
+        var we = await svc.AddExerciseAsync(w, Bench);
+        await svc.FinishAsync(w, keepUncompleted: true);
+
+        var stored = (await svc.GetAsync(w.Id))!;
+        var added = await svc.AddSetAsync(stored, stored.Exercises[0]);
+        var copied = await svc.CopyLastSetAsync(stored, stored.Exercises[0]);
+        var newExercise = await svc.AddExerciseAsync(stored, PullUp);
+
+        Assert.True(added.IsCompleted);
+        Assert.True(copied.IsCompleted);
+        Assert.True(newExercise.Sets[0].IsCompleted);
+    }
 }
