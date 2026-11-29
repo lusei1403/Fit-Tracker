@@ -30,6 +30,8 @@ public class InMemoryExerciseRepository() : InMemoryStore<Exercise>(e => e.Id), 
 
 public class InMemoryWorkoutRepository() : InMemoryStore<Workout>(w => w.Id), IWorkoutRepository;
 
+public class InMemoryTemplateRepository() : InMemoryStore<WorkoutTemplate>(t => t.Id), ITemplateRepository;
+
 public class InMemorySettingsRepository : ISettingsRepository
 {
     private string _json = JsonSerializer.Serialize(new AppSettings(), JsonDefaults.Options);
@@ -50,10 +52,12 @@ public class TestApp
     public InMemoryExerciseRepository Exercises { get; } = new();
     public InMemoryWorkoutRepository Workouts { get; } = new();
     public InMemorySettingsRepository Settings { get; } = new();
+    public InMemoryTemplateRepository Templates { get; } = new();
     public FakeTime Time { get; } = new(new DateTime(2026, 11, 26, 18, 0, 0));
 
     public ExerciseService ExerciseService => new(Exercises, Workouts, Settings);
     public WorkoutService WorkoutService => new(Workouts, Exercises, Time);
+    public TemplateService TemplateService => new(Templates, Workouts, Exercises, Settings, WorkoutService);
     public BackupService BackupService => new(Exercises, Workouts, Settings, Time);
 
     public async Task<TestApp> SeededAsync()
