@@ -1,0 +1,13 @@
+namespace FitnessTracker.Core.Models;
+
+/// <summary>An exercise in the user's library (e.g. "Bench Press").</summary>
+public class Exercise
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; set; } = string.Empty;
+    public MuscleGroup MuscleGroup { get; set; }
+    public Equipment Equipment { get; set; }
+
+    /// <summary>Archived exercises are hidden from pickers but kept so history stays intact.</summary>
+    public bool IsArchived { get; set; }
+}
