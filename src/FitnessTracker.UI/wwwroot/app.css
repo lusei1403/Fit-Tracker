@@ -196,7 +196,7 @@ textarea.input { padding: 10px 12px; min-height: 80px; resize: vertical; }
 .exercise-head { display: flex; align-items: flex-start; gap: 4px; }
 .exercise-head .list-main { padding: 6px 4px 0; }
 .last-time { font-size: .82rem; color: var(--text-2); margin: 2px 4px 10px; }
-.set-header, .set-row { display: grid; grid-template-columns: 28px 1fr 1fr 40px; gap: 8px; align-items: center; }
+.set-header, .set-row { display: grid; grid-template-columns: 24px 1.3fr 1fr 36px; gap: 6px; align-items: center; }
 .set-header { font-size: .72rem; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; padding: 0 2px 4px; }
 .set-row { padding: 4px 2px; }
 .set-index { font-weight: 700; color: var(--text-2); text-align: center; }
@@ -204,7 +204,7 @@ textarea.input { padding: 10px 12px; min-height: 80px; resize: vertical; }
 .set-error { grid-column: 2 / 5; color: var(--danger); font-size: .8rem; }
 .set-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 
-.stepper { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; background: var(--surface-2); border-radius: var(--radius-sm); min-height: 52px; overflow: hidden; }
+.stepper { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; background: var(--surface-2); border-radius: var(--radius-sm); min-height: 52px; overflow: hidden; }
 .stepper button { height: 52px; border: none; background: transparent; color: var(--text); display: grid; place-items: center; touch-action: manipulation; }
 .stepper button:active { background: var(--border); }
 .stepper input { width: 100%; min-width: 0; border: none; background: transparent; text-align: center; font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; padding: 0; height: 52px; -moz-appearance: textfield; }
@@ -252,6 +252,24 @@ details > summary { cursor: pointer; color: var(--text-2); font-size: .85rem; mi
 /* ApexCharts: keep chart chrome on our tokens */
 .apexcharts-canvas { background: transparent !important; }
 .apexcharts-tooltip { border-radius: 8px !important; }
+
+/* Small phones (≤ 400px): give the numbers every pixel. */
+@media (max-width: 400px) {
+    .exercise-card { padding: 10px 8px 12px; }
+    .stepper { grid-template-columns: 32px 1fr 32px; }
+    .stepper input { font-size: 1.1rem; }
+    .set-row .icon-btn { width: 36px; }
+    .workout-bar .btn-lg { font-size: 1rem; padding: 0 10px; white-space: nowrap; }
+    .stat-value { font-size: 1.5rem; }
+}
+
+@media (max-width: 340px) {
+    .page { padding-left: 10px; padding-right: 10px; }
+    .set-header, .set-row { grid-template-columns: 18px 1.4fr 1fr 32px; gap: 4px; }
+    .stepper { grid-template-columns: 28px 1fr 28px; }
+    .stepper input { font-size: 1rem; }
+    .set-row .icon-btn { width: 32px; }
+}
 
 @media (min-width: 700px) {
     .page { padding-top: 24px; }

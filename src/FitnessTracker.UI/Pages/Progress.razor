@@ -9,8 +9,8 @@
     <PageHeader Title="Progress" />
 
     <div class="segmented" role="tablist">
-        <button role="tab" aria-selected="@(!VolumeTab)" class="@(!VolumeTab ? "active" : "")" @onclick="() => SetTab(false)">Exercise</button>
-        <button role="tab" aria-selected="@VolumeTab" class="@(VolumeTab ? "active" : "")" @onclick="() => SetTab(true)">Volume</button>
+        <button role="tab" aria-selected="@Aria(!VolumeTab)" class="@(!VolumeTab ? "active" : "")" @onclick="() => SetTab(false)">Exercise</button>
+        <button role="tab" aria-selected="@Aria(VolumeTab)" class="@(VolumeTab ? "active" : "")" @onclick="() => SetTab(true)">Volume</button>
     </div>
 
     @if (_workouts is null)

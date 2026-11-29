@@ -35,17 +35,17 @@
             var error = _errors.GetValueOrDefault(set.Id);
             <div class="set-row" @key="set.Id">
                 <span class="set-index">@index</span>
-                <NumberStepper Label="@($"weight set {index}")" AllowDecimals="true" Step="@UnitConverter.Increment(State.Unit)"
+                <NumberStepper Label="@($"{ex?.Name} set {index} weight")" AllowDecimals="true" Step="@UnitConverter.Increment(State.Unit)"
                                Value="@UnitConverter.Display(set.WeightKg, State.Unit)" Invalid="@(error is not null)"
                                ValueChanged="v => UpdateAsync(set, UnitConverter.ToKg(v, State.Unit), set.Reps, set.Rpe)" />
-                <NumberStepper Label="@($"reps set {index}")" Step="1" Min="1" Value="@set.Reps" Invalid="@(error is not null)"
+                <NumberStepper Label="@($"{ex?.Name} set {index} reps")" Step="1" Min="1" Value="@set.Reps" Invalid="@(error is not null)"
                                ValueChanged="v => UpdateAsync(set, set.WeightKg, (int)v, set.Rpe)" />
-                <button class="icon-btn danger" aria-label="Delete set @index" @onclick="() => RemoveSetAsync(we, set)"><Icon Name="x" Size="20" /></button>
+                <button class="icon-btn danger" aria-label="@($"Delete {ex?.Name} set {index}")" @onclick="() => RemoveSetAsync(we, set)"><Icon Name="x" Size="20" /></button>
                 @if (showRpe)
                 {
                     <span></span>
                     <div class="set-rpe-row">
-                        <select class="rpe-select" aria-label="RPE set @index" value="@(set.Rpe?.ToString("0.#", CultureInfo.InvariantCulture) ?? "")"
+                        <select class="rpe-select" aria-label="@($"{ex?.Name} set {index} RPE")" value="@(set.Rpe?.ToString("0.#", CultureInfo.InvariantCulture) ?? "")"
                                 @onchange="e => UpdateAsync(set, set.WeightKg, set.Reps, ParseRpe(e.Value))">
                             <option value="">RPE –</option>
                             @foreach (var r in RpeOptions) { <option value="@r.ToString("0.#", CultureInfo.InvariantCulture)">RPE @r.ToString("0.#", CultureInfo.InvariantCulture)</option> }

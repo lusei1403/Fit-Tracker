@@ -13,7 +13,7 @@
         <div class="segmented" role="radiogroup" aria-label="Weight unit">
             @foreach (var u in Enum.GetValues<WeightUnit>())
             {
-                <button role="radio" aria-checked="@(State.Unit == u)" class="@(State.Unit == u ? "active" : "")"
+                <button role="radio" aria-checked="@Aria(State.Unit == u)" class="@(State.Unit == u ? "active" : "")"
                         @onclick="() => State.UpdateSettingsAsync(s => s.Unit = u)">@UnitConverter.Label(u)</button>
             }
         </div>
@@ -25,7 +25,7 @@
         <div class="segmented" role="radiogroup" aria-label="Theme">
             @foreach (var t in Enum.GetValues<ThemePreference>())
             {
-                <button role="radio" aria-checked="@(State.Settings.Theme == t)" class="@(State.Settings.Theme == t ? "active" : "")"
+                <button role="radio" aria-checked="@Aria(State.Settings.Theme == t)" class="@(State.Settings.Theme == t ? "active" : "")"
                         @onclick="() => State.UpdateSettingsAsync(s => s.Theme = t)">@t</button>
             }
         </div>
@@ -46,8 +46,8 @@
 
         <h3>Restore from backup</h3>
         <div class="segmented" role="radiogroup" aria-label="Import mode">
-            <button role="radio" aria-checked="@(_mode == ImportMode.Merge)" class="@(_mode == ImportMode.Merge ? "active" : "")" @onclick="() => _mode = ImportMode.Merge">Merge</button>
-            <button role="radio" aria-checked="@(_mode == ImportMode.Replace)" class="@(_mode == ImportMode.Replace ? "active" : "")" @onclick="() => _mode = ImportMode.Replace">Replace all</button>
+            <button role="radio" aria-checked="@Aria(_mode == ImportMode.Merge)" class="@(_mode == ImportMode.Merge ? "active" : "")" @onclick="() => _mode = ImportMode.Merge">Merge</button>
+            <button role="radio" aria-checked="@Aria(_mode == ImportMode.Replace)" class="@(_mode == ImportMode.Replace ? "active" : "")" @onclick="() => _mode = ImportMode.Replace">Replace all</button>
         </div>
         <p class="muted small">
             @(_mode == ImportMode.Merge
