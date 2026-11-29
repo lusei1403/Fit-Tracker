@@ -233,7 +233,7 @@ textarea.input { padding: 10px 12px; min-height: 80px; resize: vertical; }
 .pr-label { font-size: .72rem; color: var(--text-2); }
 .pr-value { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
 .pr-sub { font-size: .75rem; color: var(--text-2); }
-.chart-box { margin: 0 -8px; min-height: 240px; }
+.chart-box { margin: 0 -8px; }
 .data-table { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
 .data-table th, .data-table td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--grid); }
 .data-table th:first-child, .data-table td:first-child { text-align: left; }

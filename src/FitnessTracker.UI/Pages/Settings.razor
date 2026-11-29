@@ -1,0 +1,128 @@
+@page "/settings"
+@inject AppState State
+@inject BackupService Backup
+@inject WorkoutService Workouts
+@inject IFileSaver FileSaver
+
+<PageTitle>Settings</PageTitle>
+<div class="page">
+    <PageHeader Title="Settings" BackHref="more" />
+
+    <section class="card stack">
+        <h2>Units</h2>
+        <div class="segmented" role="radiogroup" aria-label="Weight unit">
+            @foreach (var u in Enum.GetValues<WeightUnit>())
+            {
+                <button role="radio" aria-checked="@(State.Unit == u)" class="@(State.Unit == u ? "active" : "")"
+                        @onclick="() => State.UpdateSettingsAsync(s => s.Unit = u)">@UnitConverter.Label(u)</button>
+            }
+        </div>
+        <p class="muted small">Weights are stored in kg; switching only changes how they're shown and entered.</p>
+    </section>
+
+    <section class="card stack">
+        <h2>Theme</h2>
+        <div class="segmented" role="radiogroup" aria-label="Theme">
+            @foreach (var t in Enum.GetValues<ThemePreference>())
+            {
+                <button role="radio" aria-checked="@(State.Settings.Theme == t)" class="@(State.Settings.Theme == t ? "active" : "")"
+                        @onclick="() => State.UpdateSettingsAsync(s => s.Theme = t)">@t</button>
+            }
+        </div>
+    </section>
+
+    <section class="card stack">
+        <h2>Backup</h2>
+        <p class="muted small">
+            Your data lives only in this browser on this device. Clearing site data or uninstalling the
+            browser deletes it. Export a backup regularly and keep it somewhere safe (cloud drive, e-mail).
+        </p>
+        <p class="small">
+            Last backup: <strong>@(State.Settings.LastBackupAt is { } b ? Format.Date(b) + " " + Format.Time(b) : "never")</strong>
+        </p>
+        <button class="btn btn-primary btn-block" @onclick="ExportAsync" disabled="@_busy"><Icon Name="download" Size="20" /> Export backup (JSON)</button>
+
+        <hr style="border:none;border-top:1px solid var(--border);width:100%;margin:6px 0" />
+
+        <h3>Restore from backup</h3>
+        <div class="segmented" role="radiogroup" aria-label="Import mode">
+            <button role="radio" aria-checked="@(_mode == ImportMode.Merge)" class="@(_mode == ImportMode.Merge ? "active" : "")" @onclick="() => _mode = ImportMode.Merge">Merge</button>
+            <button role="radio" aria-checked="@(_mode == ImportMode.Replace)" class="@(_mode == ImportMode.Replace ? "active" : "")" @onclick="() => _mode = ImportMode.Replace">Replace all</button>
+        </div>
+        <p class="muted small">
+            @(_mode == ImportMode.Merge
+                ? "Adds workouts and exercises from the file; existing items with the same id are overwritten."
+                : "Deletes everything on this device and loads the file instead.")
+        </p>
+        <label class="btn btn-ghost btn-block" style="position:relative">
+            <Icon Name="upload" Size="20" /> Choose backup file…
+            <InputFile accept=".json,application/json" OnChange="ImportAsync" disabled="@_busy"
+                       style="position:absolute;inset:0;opacity:0;cursor:pointer" />
+        </label>
+
+        @if (_message is not null) { <div class="alert alert-good" role="status">@_message</div> }
+        <ErrorList Errors="_errors" />
+    </section>
+
+    <p class="muted small center">Fitness Tracker · data stays on your device</p>
+</div>
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    private const long MaxBackupBytes = 50 * 1024 * 1024;
+    private ImportMode _mode = ImportMode.Merge;
+    private bool _busy;
+    private string? _message;
+    private IReadOnlyList<string>? _errors;
+    private ConfirmDialog _confirm = default!;
+
+    private async Task ExportAsync()
+    {
+        _busy = true; _message = null; _errors = null;
+        try
+        {
+            var json = await Backup.ExportAsync();
+            await FileSaver.SaveTextAsync(Backup.SuggestedFileName(), json, "application/json");
+            await State.UpdateSettingsAsync(s => s.LastBackupAt = DateTime.Now);
+            _message = "Backup exported.";
+        }
+        catch (Exception ex)
+        {
+            _errors = [$"Export failed: {ex.Message}"];
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task ImportAsync(InputFileChangeEventArgs e)
+    {
+        _message = null; _errors = null;
+        try
+        {
+            _busy = true;
+            string json;
+            await using (var stream = e.File.OpenReadStream(MaxBackupBytes))
+            using (var reader = new StreamReader(stream))
+                json = await reader.ReadToEndAsync();
+
+            // Validate first so the user is only asked to confirm a file that will actually import.
+            var doc = BackupService.Parse(json);
+            var question = _mode == ImportMode.Replace
+                ? $"Replace all data with {doc.Workouts.Count} workouts and {doc.Exercises.Count} exercises from the file? Current data will be deleted."
+                : $"Merge {doc.Workouts.Count} workouts and {doc.Exercises.Count} exercises into your data?";
+            if (!await _confirm.AskAsync("Import backup?", question, "Import", danger: _mode == ImportMode.Replace)) return;
+
+            var result = await Backup.ImportAsync(json, _mode);
+            await State.ReloadAsync();
+            _message = $"Imported {result.Workouts} workouts and {result.Exercises} exercises.";
+        }
+        catch (ValidationException ex)
+        {
+            _errors = ex.Errors;
+        }
+        catch (IOException ex)
+        {
+            _errors = [$"Could not read the file: {ex.Message}"];
+        }
+        finally { _busy = false; }
+    }
+}

@@ -7,4 +7,7 @@ public class AppSettings
 
     /// <summary>True once the default exercise library has been seeded, so deleting it does not re-seed.</summary>
     public bool ExercisesSeeded { get; set; }
+
+    /// <summary>When the user last exported a backup (local time), used for backup reminders.</summary>
+    public DateTime? LastBackupAt { get; set; }
 }

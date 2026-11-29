@@ -1,3 +1,158 @@
 @page "/"
+@inject WorkoutService Workouts
+@inject ExerciseService ExerciseService
+@inject AppState State
+
 <PageTitle>Fitness Tracker</PageTitle>
-<div class="page"><PageHeader Title="Today" /></div>
+<div class="page">
+    <PageHeader Title="@Greeting" Subtitle="@DateTime.Now.ToString("dddd, d MMMM", CultureInfo.InvariantCulture)">
+        <Actions><a class="icon-btn" href="settings" aria-label="Settings"><Icon Name="settings" /></a></Actions>
+    </PageHeader>
+
+    @if (_workouts is null)
+    {
+        <div class="spinner"></div>
+    }
+    else
+    {
+        @if (_active is not null)
+        {
+            <a class="btn btn-primary btn-lg btn-block" href="workout">
+                <Icon Name="dumbbell" /> Resume workout · @_active.AllSets.Count() sets
+            </a>
+        }
+        else
+        {
+            <a class="btn btn-primary btn-lg btn-block" href="workout"><Icon Name="plus" /> Start workout</a>
+        }
+
+        <div class="grid-3">
+            <div class="stat">
+                <div class="stat-label"><Icon Name="calendar" Size="16" /> This week</div>
+                <div class="stat-value num">@_thisWeek</div>
+                <div class="muted small">workout@(_thisWeek == 1 ? "" : "s")</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label"><Icon Name="flame" Size="16" /> Streak</div>
+                <div class="stat-value num">@_streak</div>
+                <div class="muted small">week@(_streak == 1 ? "" : "s")</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label"><Icon Name="chart" Size="16" /> Volume</div>
+                <div class="stat-value num">@Format.Volume(_weeks[^1].Total, State.Unit)</div>
+                <div class="muted small">@State.UnitLabel this week</div>
+            </div>
+        </div>
+
+        @if (!_workouts.Any(w => w.IsCompleted))
+        {
+            <div class="card stack">
+                <h2>Welcome 👋</h2>
+                <p class="muted">Log your first workout and your PRs, streak and progress charts will show up here.
+                    Everything is stored on this device. Make a backup from time to time under More → Settings.</p>
+            </div>
+        }
+        else
+        {
+            <section class="card">
+                <div class="card-head">
+                    <h2>Weekly volume</h2>
+                    <a class="small" href="progress?tab=volume">Details</a>
+                </div>
+                <WeeklyVolumeChart Weeks="_weeks" />
+            </section>
+
+            @if (NeedsBackup)
+            {
+                <a class="alert alert-warning" href="settings">
+                    <Icon Name="download" Size="20" />
+                    <div><strong>Back up your data.</strong>
+                        @(State.Settings.LastBackupAt is null ? "You haven't exported a backup yet." : $"Last backup was {(DateTime.Now - State.Settings.LastBackupAt.Value).Days} days ago.")
+                    </div>
+                </a>
+            }
+
+            @if (_stagnant.Count > 0)
+            {
+                <section class="card">
+                    <div class="card-head"><h2>Plateaus</h2><span class="badge badge-warning"><Icon Name="alert" Size="14" /> @_stagnant.Count</span></div>
+                    <p class="muted small" style="margin-bottom:8px">No estimated 1RM progress in the last @StagnationDetector.DefaultWindow sessions:</p>
+                    <ul class="list" style="border:none">
+                        @foreach (var id in _stagnant)
+                        {
+                            <li><a class="list-row" style="padding:8px 0;min-height:0" href="progress?exercise=@id">
+                                <div class="list-main list-title">@Name(id)</div><Icon Name="chevron-right" Class="muted" />
+                            </a></li>
+                        }
+                    </ul>
+                </section>
+            }
+
+            <section class="card">
+                <div class="card-head"><h2>Latest PRs</h2><Icon Name="trophy" Class="muted" /></div>
+                @if (_prs.Count == 0)
+                {
+                    <p class="muted small">Beat a previous best and it will show up here.</p>
+                }
+                else
+                {
+                    <ul class="list" style="border:none">
+                        @foreach (var pr in _prs)
+                        {
+                            <li><a class="list-row" style="padding:8px 0;min-height:0" href="progress?exercise=@pr.ExerciseId">
+                                <div class="list-main">
+                                    <div class="list-title">@Name(pr.ExerciseId)</div>
+                                    <div class="muted small">@Format.RecordLabel(pr.Type) · @Format.ShortDate(pr.Set.Date)</div>
+                                </div>
+                                <span class="badge badge-good">@(pr.Type == RecordType.MostReps ? $"{pr.Value:0} reps" : Format.Weight(pr.Value, State.Unit))</span>
+                            </a></li>
+                        }
+                    </ul>
+                }
+            </section>
+        }
+    }
+</div>
+
+@code {
+    private IReadOnlyList<Workout>? _workouts;
+    private Workout? _active;
+    private Dictionary<Guid, string> _names = new();
+    private IReadOnlyList<WeeklyVolume> _weeks = [];
+    private List<PersonalRecordEvent> _prs = [];
+    private IReadOnlyList<Guid> _stagnant = [];
+    private int _thisWeek, _streak;
+
+    private static string Greeting
+    {
+        get
+        {
+            var hour = DateTime.Now.Hour;
+            if (hour >= 18) return "Good evening";
+            if (hour >= 12) return "Good afternoon";
+            if (hour >= 5) return "Good morning";
+            return "Good night";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var exercises = await ExerciseService.GetAllAsync(includeArchived: true);
+        _names = exercises.ToDictionary(e => e.Id, e => e.Name);
+        var workouts = await Workouts.GetAllAsync();
+        var today = Workouts.Today;
+        _active = workouts.Where(w => !w.IsCompleted).MaxBy(w => w.StartedAt);
+        _thisWeek = ConsistencyAnalyzer.WorkoutsInWeek(workouts, today);
+        _streak = ConsistencyAnalyzer.WeeklyStreak(workouts, today);
+        _weeks = VolumeAnalyzer.WeeklyVolumeByMuscleGroup(workouts, exercises, today, 8);
+        _prs = PersonalRecordAnalyzer.GetRecordEvents(workouts).Take(5).ToList();
+        _stagnant = StagnationDetector.StagnantExercises(workouts);
+        _workouts = workouts;
+    }
+
+    private bool NeedsBackup =>
+        _workouts!.Count(w => w.IsCompleted) >= 3 &&
+        (State.Settings.LastBackupAt is not { } last || (DateTime.Now - last).TotalDays > 14);
+
+    private string Name(Guid id) => _names.GetValueOrDefault(id, "Unknown");
+}
