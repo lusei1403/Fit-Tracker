@@ -1,11 +1,35 @@
+using FitnessTracker.Core.Storage;
+using FitnessTracker.UI;
+using FitnessTracker.UI.Services;
+using FitnessTracker.Web.Storage;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-using FitnessTracker.Web;
+using Microsoft.JSInterop;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
-builder.RootComponents.Add<App>("#app");
+builder.RootComponents.Add<FitnessApp>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+// Browser-specific implementations of the Core/UI abstractions.
+builder.Services.AddScoped<IExerciseRepository, IndexedDbExerciseRepository>();
+builder.Services.AddScoped<IWorkoutRepository, IndexedDbWorkoutRepository>();
+builder.Services.AddScoped<ISettingsRepository, IndexedDbSettingsRepository>();
+builder.Services.AddScoped<IFileSaver, BrowserFileSaver>();
 
-await builder.Build().RunAsync();
+builder.Services.AddFitnessTrackerUI();
+
+var host = builder.Build();
+
+// Ask the browser to keep our IndexedDB data even under storage pressure (best effort).
+try
+{
+    var js = host.Services.GetRequiredService<IJSRuntime>();
+    await using var idb = await js.InvokeAsync<IJSObjectReference>("import", "./js/idb.js");
+    await idb.InvokeAsync<bool>("requestPersistence");
+}
+catch (JSException)
+{
+    // Not supported: data still persists, just without the eviction guarantee.
+}
+
+await host.RunAsync();
