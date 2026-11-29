@@ -3,10 +3,63 @@
 @inject BackupService Backup
 @inject WorkoutService Workouts
 @inject IFileSaver FileSaver
+@inject TemplateService Templates
 
 <PageTitle>Einstellungen</PageTitle>
 <div class="page">
     <PageHeader Title="Einstellungen" BackHref="more" />
+
+    <section class="card stack">
+        <h2>Training</h2>
+        <div class="field"><span>Planmodus</span>
+            <div class="segmented" role="radiogroup" aria-label="Planmodus">
+                <button role="radio" aria-checked="@Aria(State.Settings.PlanMode == PlanMode.Flexible)" class="@(State.Settings.PlanMode == PlanMode.Flexible ? "active" : "")"
+                        @onclick="() => State.UpdateSettingsAsync(s => s.PlanMode = PlanMode.Flexible)">Flexibel</button>
+                <button role="radio" aria-checked="@Aria(State.Settings.PlanMode == PlanMode.Rotation)" class="@(State.Settings.PlanMode == PlanMode.Rotation ? "active" : "")"
+                        @onclick="() => State.UpdateSettingsAsync(s => s.PlanMode = PlanMode.Rotation)">Fester Plan</button>
+            </div>
+        </div>
+        <p class="muted small">
+            @(State.Settings.PlanMode == PlanMode.Rotation
+                ? "Die Startseite schlägt automatisch den nächsten Plan deiner Rotation vor."
+                : "Du wählst jedes Mal selbst, welchen Plan du trainierst.")
+        </p>
+        @if (State.Settings.PlanMode == PlanMode.Rotation)
+        {
+            <div class="field"><span>Reihenfolge der Rotation</span></div>
+            @if (_rotation.Count == 0)
+            {
+                <p class="muted small">Noch keine Pläne in der Rotation. <a href="plaene">Pläne verwalten</a></p>
+            }
+            else
+            {
+                <ul class="list">
+                    @foreach (var (plan, i) in _rotation.Select((p, i) => (p, i)))
+                    {
+                        <li class="list-row" style="min-height: 52px; padding: 4px 4px 4px 14px">
+                            <span class="big-num" style="width: 22px">@(i + 1)</span>
+                            <span class="list-main list-title">@plan.Name</span>
+                            <button class="icon-btn" aria-label="@($"{plan.Name} nach oben")" @onclick="() => MoveRotationAsync(plan.Id, -1)"><Icon Name="up" Size="20" /></button>
+                            <button class="icon-btn" aria-label="@($"{plan.Name} nach unten")" @onclick="() => MoveRotationAsync(plan.Id, 1)"><Icon Name="down" Size="20" /></button>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+        <div class="grid-2">
+            <label class="field"><span>Standard-Pause</span>
+                <select class="input" value="@State.Settings.DefaultRestSeconds" @onchange="e => State.UpdateSettingsAsync(s => s.DefaultRestSeconds = int.Parse(e.Value!.ToString()!))">
+                    <option value="0">Aus</option>
+                    @foreach (var s in RestOptions.All) { <option value="@s">@RestOptions.Label(s)</option> }
+                </select>
+            </label>
+            <label class="field"><span>Stange (@State.UnitLabel)</span>
+                <select class="input" value="@State.Settings.BarWeightKg.ToString(CultureInfo.InvariantCulture)" @onchange="e => State.UpdateSettingsAsync(s => s.BarWeightKg = decimal.Parse(e.Value!.ToString()!, CultureInfo.InvariantCulture))">
+                    @foreach (var kg in BarOptions) { <option value="@kg.ToString(CultureInfo.InvariantCulture)">@Format.Weight(kg, State.Unit)</option> }
+                </select>
+            </label>
+        </div>
+    </section>
 
     <section class="card stack">
         <h2>Einheit</h2>
@@ -77,7 +130,32 @@
         ThemePreference.Dark => "Dunkel",
         _ => "System",
     };
+    private static readonly decimal[] BarOptions = [20m, 15m, 10m, 7.5m, 0m, 20.4117m];
+    private List<WorkoutTemplate> _rotation = [];
     private ImportMode _mode = ImportMode.Merge;
+
+    protected override async Task OnInitializedAsync() => await LoadRotationAsync();
+
+    private async Task LoadRotationAsync()
+    {
+        var plans = (await Templates.GetAllAsync()).ToDictionary(p => p.Id);
+        _rotation = State.Settings.RotationOrder.Where(plans.ContainsKey).Select(id => plans[id]).ToList();
+    }
+
+    private async Task MoveRotationAsync(Guid id, int delta)
+    {
+        await State.UpdateSettingsAsync(s =>
+        {
+            var order = s.RotationOrder.Where(x => _rotation.Any(p => p.Id == x)).ToList();
+            var from = order.IndexOf(id);
+            var to = Math.Clamp(from + delta, 0, order.Count - 1);
+            if (from < 0 || from == to) return;
+            order.RemoveAt(from);
+            order.Insert(to, id);
+            s.RotationOrder = order;
+        });
+        await LoadRotationAsync();
+    }
     private bool _busy;
     private string? _message;
     private IReadOnlyList<string>? _errors;
@@ -120,6 +198,7 @@
 
             var result = await Backup.ImportAsync(json, _mode);
             await State.ReloadAsync();
+            await LoadRotationAsync();
             _message = $"{result.Workouts} Trainings und {result.Exercises} Übungen importiert.";
         }
         catch (ValidationException ex)

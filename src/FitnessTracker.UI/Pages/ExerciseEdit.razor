@@ -2,6 +2,7 @@
 @page "/exercises/{Id:guid}"
 @inject ExerciseService ExerciseService
 @inject NavigationManager Nav
+@inject AppState State
 
 <PageTitle>@(IsNew ? "Neue Übung" : "Übung bearbeiten")</PageTitle>
 <div class="page">
@@ -28,6 +29,13 @@
                 <span>Ausrüstung</span>
                 <select class="input" @bind="_exercise.Equipment">
                     @foreach (var eq in Enum.GetValues<Equipment>()) { <option value="@eq">@Format.Enum(eq)</option> }
+                </select>
+            </label>
+            <label class="field">
+                <span>Pause zwischen Sätzen</span>
+                <select class="input" value="@(_exercise.RestSeconds?.ToString() ?? "")" @onchange="e => _exercise.RestSeconds = int.TryParse(e.Value?.ToString(), out var s) ? s : null">
+                    <option value="">Standard (@RestOptions.Label(State.Settings.DefaultRestSeconds is > 0 and var d ? d : 120))</option>
+                    @foreach (var s in RestOptions.All) { <option value="@s">@RestOptions.Label(s)</option> }
                 </select>
             </label>
             <ErrorList Errors="_errors" />

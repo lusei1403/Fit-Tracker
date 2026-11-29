@@ -1,0 +1,59 @@
+@page "/plaene"
+@inject TemplateService Templates
+@inject ExerciseService ExerciseService
+@inject AppState State
+
+<PageTitle>Pläne</PageTitle>
+<div class="page">
+    <PageHeader Title="Pläne" BackHref="more">
+        <Actions><a class="btn btn-primary btn-sm" href="plaene/neu"><Icon Name="plus" Size="18" /> Neu</a></Actions>
+    </PageHeader>
+
+    <p class="muted small">
+        Modus: <strong>@(State.Settings.PlanMode == PlanMode.Rotation ? "Fester Plan (Rotation)" : "Flexibel")</strong> ·
+        <a href="settings">ändern</a>
+    </p>
+
+    @if (_plans is null)
+    {
+        <div class="spinner"></div>
+    }
+    else if (_plans.Count == 0)
+    {
+        <div class="card empty">
+            <p>Noch keine Pläne. Lege z. B. „Push“, „Pull“ und „Beine“ an.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="list">
+            @foreach (var p in _plans)
+            {
+                var pos = State.Settings.RotationOrder.IndexOf(p.Id);
+                <li>
+                    <a class="list-row" href="plaene/@p.Id">
+                        <div class="list-main">
+                            <div class="list-title">@p.Name @if (pos >= 0) { <span class="badge">Rotation @(pos + 1)</span> }</div>
+                            <div class="list-sub">@Summary(p)</div>
+                        </div>
+                        <Icon Name="chevron-right" Class="muted" />
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<WorkoutTemplate>? _plans;
+    private Dictionary<Guid, string> _names = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _names = (await ExerciseService.GetAllAsync(includeArchived: true)).ToDictionary(e => e.Id, e => e.Name);
+        _plans = await Templates.GetAllAsync();
+    }
+
+    private string Summary(WorkoutTemplate p) =>
+        string.Join(" · ", p.Exercises.OrderBy(e => e.Order).Select(e => $"{_names.GetValueOrDefault(e.ExerciseId, "?")} {e.Sets}×{e.TargetReps}"));
+}

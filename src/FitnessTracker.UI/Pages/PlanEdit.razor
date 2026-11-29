@@ -1,0 +1,144 @@
+@page "/plaene/neu"
+@page "/plaene/{Id:guid}"
+@inject TemplateService Templates
+@inject ExerciseService ExerciseService
+@inject AppState State
+@inject NavigationManager Nav
+
+<PageTitle>@(IsNew ? "Neuer Plan" : "Plan bearbeiten")</PageTitle>
+<div class="page">
+    <PageHeader Title="@(IsNew ? "Neuer Plan" : "Plan")" BackHref="plaene" />
+
+    @if (_plan is null)
+    {
+        <p class="empty">@(_notFound ? "Plan nicht gefunden." : "Lädt …")</p>
+    }
+    else
+    {
+        <div class="card form">
+            <label class="field">
+                <span>Name</span>
+                <input class="input" @bind="_plan.Name" maxlength="@TemplateValidator.MaxNameLength" placeholder="z. B. Push-Tag" autocomplete="off" />
+            </label>
+            <label class="toggle-row">
+                <input type="checkbox" checked="@_inRotation" @onchange="e => _inRotation = (bool)(e.Value ?? false)" /> In der Rotation (fester Plan)
+            </label>
+        </div>
+
+        @foreach (var te in _plan.Exercises.OrderBy(e => e.Order).ToList())
+        {
+            var ex = _exercises.FirstOrDefault(e => e.Id == te.ExerciseId);
+            <section class="card plan-exercise" @key="te">
+                <div class="exercise-head">
+                    <div class="list-main"><h2 class="exercise-title">@(ex?.Name ?? "Unbekannte Übung")</h2></div>
+                    <button class="icon-btn" aria-label="@($"{ex?.Name} nach oben")" @onclick="() => Move(te, -1)"><Icon Name="up" Size="20" /></button>
+                    <button class="icon-btn" aria-label="@($"{ex?.Name} nach unten")" @onclick="() => Move(te, 1)"><Icon Name="down" Size="20" /></button>
+                    <button class="icon-btn danger" aria-label="@($"{ex?.Name} entfernen")" @onclick="() => Remove(te)"><Icon Name="trash" Size="20" /></button>
+                </div>
+                <div class="grid-2">
+                    <div class="field"><span>Sätze</span>
+                        <NumberStepper Label="@($"{ex?.Name} Sätze")" Step="1" Min="1" Value="@te.Sets" ValueChanged="v => te.Sets = (int)v" />
+                    </div>
+                    <div class="field"><span>Ziel-Wdh.</span>
+                        <NumberStepper Label="@($"{ex?.Name} Ziel-Wiederholungen")" Step="1" Min="1" Value="@te.TargetReps" ValueChanged="v => te.TargetReps = (int)v" />
+                    </div>
+                </div>
+                <label class="field" style="margin-top: 10px">
+                    <span>Pause</span>
+                    <select class="input" value="@(te.RestSeconds?.ToString() ?? "")" @onchange="e => te.RestSeconds = int.TryParse(e.Value?.ToString(), out var s) ? s : null">
+                        <option value="">Standard der Übung</option>
+                        @foreach (var s in RestOptions.All) { <option value="@s">@RestOptions.Label(s)</option> }
+                    </select>
+                </label>
+            </section>
+        }
+
+        <button class="btn btn-block" @onclick="() => _pickerOpen = true"><Icon Name="plus" /> Übung hinzufügen</button>
+        <ErrorList Errors="_errors" />
+        <button class="btn btn-primary btn-lg btn-block" @onclick="SaveAsync">Speichern</button>
+        @if (!IsNew)
+        {
+            <button class="btn btn-danger-ghost btn-block" @onclick="DeleteAsync"><Icon Name="trash" Size="18" /> Plan löschen</button>
+        }
+
+        <ExercisePicker @bind-Open="_pickerOpen" Exercises="_exercises"
+                        AlreadyAdded="@_plan.Exercises.Select(e => e.ExerciseId).ToHashSet()" OnPick="Add" />
+    }
+</div>
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+
+    private bool IsNew => Id is null;
+    private WorkoutTemplate? _plan;
+    private bool _notFound, _pickerOpen, _inRotation;
+    private IReadOnlyList<Exercise> _exercises = [];
+    private IReadOnlyList<string>? _errors;
+    private ConfirmDialog _confirm = default!;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _exercises = await ExerciseService.GetAllAsync(includeArchived: true);
+        if (IsNew)
+        {
+            _plan = new WorkoutTemplate { Order = (await Templates.GetAllAsync()).Count };
+            _inRotation = State.Settings.PlanMode == PlanMode.Rotation;
+            return;
+        }
+        _plan = await Templates.GetAsync(Id!.Value);
+        _notFound = _plan is null;
+        _inRotation = _plan is not null && State.Settings.RotationOrder.Contains(_plan.Id);
+    }
+
+    private void Add(Guid exerciseId)
+    {
+        var defaultReps = _exercises.FirstOrDefault(e => e.Id == exerciseId)?.Equipment == Equipment.Bodyweight ? 10 : 8;
+        _plan!.Exercises.Add(new TemplateExercise
+        {
+            ExerciseId = exerciseId,
+            Order = _plan.Exercises.Count == 0 ? 0 : _plan.Exercises.Max(e => e.Order) + 1,
+            Sets = 3,
+            TargetReps = defaultReps,
+        });
+    }
+
+    private void Move(TemplateExercise te, int delta)
+    {
+        var ordered = _plan!.Exercises.OrderBy(e => e.Order).ToList();
+        var from = ordered.IndexOf(te);
+        var to = Math.Clamp(from + delta, 0, ordered.Count - 1);
+        ordered.RemoveAt(from);
+        ordered.Insert(to, te);
+        for (var i = 0; i < ordered.Count; i++) ordered[i].Order = i;
+    }
+
+    private void Remove(TemplateExercise te) => _plan!.Exercises.Remove(te);
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            await Templates.SaveAsync(_plan!);
+            var id = _plan!.Id;
+            await State.UpdateSettingsAsync(s =>
+            {
+                if (_inRotation && !s.RotationOrder.Contains(id)) s.RotationOrder.Add(id);
+                if (!_inRotation) s.RotationOrder.Remove(id);
+            });
+            Nav.NavigateTo("plaene");
+        }
+        catch (ValidationException ex)
+        {
+            _errors = ex.Errors;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (!await _confirm.AskAsync($"{_plan!.Name} löschen?", "Bisherige Trainings mit diesem Plan bleiben erhalten.", "Löschen", danger: true)) return;
+        await Templates.DeleteAsync(_plan.Id);
+        await State.ReloadAsync();
+        Nav.NavigateTo("plaene");
+    }
+}
