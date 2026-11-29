@@ -1,0 +1,70 @@
+@using ApexCharts
+@using Format = FitnessTracker.UI.Services.Format
+@inject AppState State
+
+@* Two series (selected week vs. 4-week average) → legend + table view for accessibility. *@
+@if (_rows.Count == 0)
+{
+    <p class="empty">No training volume in this period.</p>
+}
+else
+{
+    <div class="legend" aria-hidden="true">
+        <span class="legend-item"><span class="swatch" style="background:@ChartStyle.Series1(State.IsDark)"></span>@WeekLabel</span>
+        <span class="legend-item"><span class="swatch" style="background:@ChartStyle.Series2(State.IsDark)"></span>Avg. previous 4 weeks</span>
+    </div>
+    <div class="chart-box">
+        <ApexChart @key="@($"{State.IsDark}-{_rows.Count}")" TItem="Row" Options="_options" Height="@(Math.Max(200, 56 * _rows.Count + 40))">
+            <ApexPointSeries TItem="Row" Items="_rows" Name="@WeekLabel" SeriesType="SeriesType.Bar" XValue="r => r.Muscle" YValue="r => r.Current" />
+            <ApexPointSeries TItem="Row" Items="_rows" Name="Avg. previous 4 weeks" SeriesType="SeriesType.Bar" XValue="r => r.Muscle" YValue="r => r.Average" />
+        </ApexChart>
+    </div>
+    <details>
+        <summary>Show as table</summary>
+        <table class="data-table">
+            <thead><tr><th>Muscle group</th><th>@WeekLabel</th><th>4-wk avg</th></tr></thead>
+            <tbody>
+                @foreach (var r in _rows)
+                {
+                    <tr><td>@r.Muscle</td><td>@r.Current.ToString("#,0", CultureInfo.InvariantCulture)</td><td>@r.Average.ToString("#,0", CultureInfo.InvariantCulture)</td></tr>
+                }
+            </tbody>
+        </table>
+        <p class="muted small">Volume in @State.UnitLabel (weight × reps).</p>
+    </details>
+}
+
+@code {
+    /// <summary>At least 5 weeks, oldest first; the last week is the selected one.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<WeeklyVolume> Weeks { get; set; } = [];
+    [Parameter] public string WeekLabel { get; set; } = "This week";
+
+    public sealed record Row(string Muscle, decimal Current, decimal Average);
+
+    private List<Row> _rows = [];
+    private ApexChartOptions<Row> _options = new();
+
+    protected override void OnParametersSet()
+    {
+        var current = Weeks.LastOrDefault();
+        var previous = Weeks.SkipLast(1).TakeLast(4).ToList();
+        _rows = Enum.GetValues<MuscleGroup>()
+            .Select(m => new Row(
+                Format.Enum(m),
+                Math.Round(UnitConverter.FromKg(current?.VolumeByMuscleGroup.GetValueOrDefault(m) ?? 0, State.Unit)),
+                previous.Count == 0 ? 0 : Math.Round(UnitConverter.FromKg(previous.Sum(w => w.VolumeByMuscleGroup.GetValueOrDefault(m)) / previous.Count, State.Unit))))
+            .Where(r => r.Current > 0 || r.Average > 0)
+            .ToList();
+
+        _options = ChartStyle.Base<Row>(State.IsDark, ChartStyle.Series1(State.IsDark), ChartStyle.Series2(State.IsDark));
+        _options.PlotOptions = new PlotOptions
+        {
+            Bar = new PlotOptionsBar { Horizontal = true, BarHeight = "70%", BorderRadius = 4, BorderRadiusApplication = BorderRadiusApplication.End },
+        };
+        // 2px surface gap between adjacent bars.
+        _options.Stroke = new Stroke { Show = true, Width = 2, Colors = [State.IsDark ? "#191919" : "#ffffff"] };
+        _options.Xaxis = new XAxis { Labels = new XAxisLabels { Formatter = "function(v){ return v >= 1000 ? (v/1000).toFixed(1).replace(/\\.0$/,'') + 'k' : v }" } };
+        _options.Tooltip!.Shared = true;
+        _options.Tooltip.Intersect = false;
+    }
+}
