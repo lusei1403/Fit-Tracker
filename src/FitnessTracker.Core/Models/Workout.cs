@@ -15,6 +15,9 @@ public class Workout
 
     public string? Notes { get; set; }
 
+    /// <summary>The plan this workout was started from, if any.</summary>
+    public Guid? TemplateId { get; set; }
+
     public List<WorkoutExercise> Exercises { get; set; } = new();
 
     [JsonIgnore]
@@ -50,6 +53,18 @@ public class SetEntry
 
     /// <summary>Optional rate of perceived exertion, 1–10 in 0.5 steps.</summary>
     public decimal? Rpe { get; set; }
+
+    public SetType Type { get; set; } = SetType.Working;
+
+    /// <summary>
+    /// Whether the set was actually done. Defaults to true so data stored before this
+    /// field existed counts as completed.
+    /// </summary>
+    public bool IsCompleted { get; set; } = true;
+
+    /// <summary>Completed working or drop sets; warm-ups and unchecked sets never count for stats.</summary>
+    [JsonIgnore]
+    public bool CountsForStats => IsCompleted && Type != SetType.Warmup;
 
     [JsonIgnore]
     public decimal Volume => WeightKg * Reps;

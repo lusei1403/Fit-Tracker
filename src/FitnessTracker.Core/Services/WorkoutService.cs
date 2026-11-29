@@ -65,7 +65,7 @@ public class WorkoutService(IWorkoutRepository workouts, IExerciseRepository exe
     {
         var last = we.OrderedSets.LastOrDefault();
         if (last is null) return await AddSetAsync(workout, we);
-        var set = new SetEntry { Order = NextOrder(we), WeightKg = last.WeightKg, Reps = last.Reps, Rpe = last.Rpe };
+        var set = new SetEntry { Order = NextOrder(we), WeightKg = last.WeightKg, Reps = last.Reps, Rpe = last.Rpe, Type = last.Type, IsCompleted = false };
         we.Sets.Add(set);
         await workouts.SaveAsync(workout);
         return set;
@@ -108,12 +108,43 @@ public class WorkoutService(IWorkoutRepository workouts, IExerciseRepository exe
         await workouts.SaveAsync(workout);
     }
 
-    /// <summary>Completes the workout. Exercises without sets are dropped.</summary>
-    public async Task FinishAsync(Workout workout)
+    public async Task SetCompletedAsync(Workout workout, SetEntry set, bool completed)
     {
+        set.IsCompleted = completed;
+        await workouts.SaveAsync(workout);
+    }
+
+    /// <summary>Cycles a set's type: Working → Warm-up → Drop → Working.</summary>
+    public async Task CycleSetTypeAsync(Workout workout, SetEntry set)
+    {
+        set.Type = set.Type switch
+        {
+            SetType.Working => SetType.Warmup,
+            SetType.Warmup => SetType.Drop,
+            _ => SetType.Working,
+        };
+        await workouts.SaveAsync(workout);
+    }
+
+    public static int CountUncompleted(Workout workout) => workout.AllSets.Count(s => !s.IsCompleted);
+
+    /// <summary>
+    /// Completes the workout. Unchecked sets are dropped, unless <paramref name="keepUncompleted"/>
+    /// marks them as done instead. Exercises left without sets are dropped.
+    /// </summary>
+    public async Task FinishAsync(Workout workout, bool keepUncompleted = false)
+    {
+        if (!workout.AllSets.Any(s => keepUncompleted || s.IsCompleted))
+            throw new ValidationException("Hake mindestens einen Satz ab oder verwirf das Training.");
+
+        foreach (var we in workout.Exercises)
+        {
+            if (keepUncompleted) we.Sets.ForEach(s => s.IsCompleted = true);
+            else we.Sets.RemoveAll(s => !s.IsCompleted);
+            Renumber(we.Sets.OrderBy(s => s.Order), (s, i) => s.Order = i);
+        }
         workout.Exercises.RemoveAll(e => e.Sets.Count == 0);
-        if (workout.Exercises.Count == 0)
-            throw new ValidationException("Log at least one set before finishing, or discard the workout.");
+        Renumber(workout.Exercises.OrderBy(e => e.Order), (e, i) => e.Order = i);
         var now = Now;
         workout.CompletedAt = now < workout.StartedAt ? workout.StartedAt : now;
         await SaveAsync(workout);
@@ -137,7 +168,7 @@ public class WorkoutService(IWorkoutRepository workouts, IExerciseRepository exe
     {
         var exercise = await exercises.GetAsync(we.ExerciseId);
         var s = SetSuggestions.Suggest(await workouts.GetAllAsync(), workout.Id, we, exercise?.Equipment ?? Equipment.Other);
-        var set = new SetEntry { Order = NextOrder(we), WeightKg = s.WeightKg, Reps = s.Reps, Rpe = s.Rpe };
+        var set = new SetEntry { Order = NextOrder(we), WeightKg = s.WeightKg, Reps = s.Reps, Rpe = s.Rpe, Type = s.Type, IsCompleted = false };
         we.Sets.Add(set);
         return set;
     }

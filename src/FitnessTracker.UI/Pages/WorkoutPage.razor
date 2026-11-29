@@ -114,7 +114,7 @@
             return;
         try
         {
-            await Workouts.FinishAsync(_workout);
+            await Workouts.FinishAsync(_workout, keepUncompleted: true); // check-off UI arrives in Task 11
             Nav.NavigateTo($"history/{_workout.Id}?finished=true");
         }
         catch (ValidationException ex)

@@ -15,7 +15,7 @@ public class BackupServiceTests
         var w = await app.WorkoutService.StartAsync();
         var we = await app.WorkoutService.AddExerciseAsync(w, Bench);
         await app.WorkoutService.UpdateSetAsync(w, we.Sets[0], 82.5m, 5, 8.5m);
-        await app.WorkoutService.FinishAsync(w);
+        await app.WorkoutService.FinishAsync(w, keepUncompleted: true);
         var s = await app.Settings.GetAsync();
         s.Unit = WeightUnit.Lb;
         await app.Settings.SaveAsync(s);

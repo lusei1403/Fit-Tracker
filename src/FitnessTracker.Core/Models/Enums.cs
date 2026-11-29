@@ -26,6 +26,22 @@ public enum Equipment
     Other,
 }
 
+public enum SetType
+{
+    Working,
+    Warmup,
+    Drop,
+}
+
+public enum PlanMode
+{
+    /// <summary>Pick a plan (or an empty workout) each time.</summary>
+    Flexible,
+
+    /// <summary>Plans repeat in a fixed order; the next one is suggested.</summary>
+    Rotation,
+}
+
 public enum WeightUnit
 {
     Kg,

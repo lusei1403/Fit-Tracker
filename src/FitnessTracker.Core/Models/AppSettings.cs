@@ -10,4 +10,13 @@ public class AppSettings
 
     /// <summary>When the user last exported a backup (local time), used for backup reminders.</summary>
     public DateTime? LastBackupAt { get; set; }
+
+    public PlanMode PlanMode { get; set; } = PlanMode.Flexible;
+
+    public int DefaultRestSeconds { get; set; } = 120;
+
+    public decimal BarWeightKg { get; set; } = 20m;
+
+    /// <summary>Plan ids in rotation order (used when <see cref="PlanMode"/> is Rotation).</summary>
+    public List<Guid> RotationOrder { get; set; } = new();
 }
