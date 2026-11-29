@@ -2,6 +2,8 @@
 @implements IDisposable
 @inject WorkoutService Workouts
 @inject ExerciseService ExerciseService
+@inject TemplateService Templates
+@inject RestTimer Timer
 @inject NavigationManager Nav
 
 <PageTitle>Training</PageTitle>
@@ -13,29 +15,29 @@
     else if (_workout is null)
     {
         <PageHeader Title="Training" />
-        <div class="card stack center">
-            <Icon Name="dumbbell" Size="48" Class="muted" />
+        <div class="card stack">
             <h2>Bereit?</h2>
             <p class="muted small">Jeder Satz wird sofort gespeichert – auch wenn du die App schließt.</p>
-            <button class="btn btn-primary btn-lg btn-block" @onclick="StartAsync"><Icon Name="plus" /> Leeres Training starten</button>
+            <PlanPicker OnStartPlan="StartPlanAsync" OnStartEmpty="StartAsync" />
             @if (_lastWorkout is not null)
             {
                 <button class="btn btn-ghost btn-block" @onclick="RepeatLastAsync">
-                    <Icon Name="copy" Size="18" /> Wiederholen: @Format.Date(_lastWorkout.StartedAt)
+                    <Icon Name="copy" Size="18" /> Letztes wiederholen: @Format.Date(_lastWorkout.StartedAt)
                 </button>
-                <p class="muted small">@string.Join(", ", _lastWorkout.Exercises.OrderBy(e => e.Order).Select(e => NameOf(e.ExerciseId)))</p>
             }
         </div>
     }
     else
     {
-        <PageHeader Title="Training" Subtitle="@($"Seit {Format.Time(_workout.StartedAt)} · {Format.Duration(DateTime.Now - _workout.StartedAt)}")">
+        <PageHeader Title="@(_plan?.Name ?? "Training")" Subtitle="@Subtitle">
             <Actions>
                 <button class="icon-btn danger" aria-label="Training verwerfen" @onclick="DiscardAsync"><Icon Name="trash" /></button>
             </Actions>
         </PageHeader>
 
-        <WorkoutEditor @ref="_editor" Workout="_workout" Exercises="_exercises" />
+        <RestTimerBanner />
+
+        <WorkoutEditor @ref="_editor" Workout="_workout" Exercises="_exercises" Plan="_plan?.Exercises" Live="true" OnChanged="StateHasChanged" />
 
         <details class="card">
             <summary><Icon Name="note" Size="18" />&nbsp;Notizen</summary>
@@ -47,51 +49,100 @@
 
         <div class="workout-bar">
             <button class="btn btn-lg" @onclick="() => _pickerOpen = true"><Icon Name="plus" /> Übung</button>
-            <button class="btn btn-lg btn-primary" @onclick="FinishAsync"><Icon Name="check" /> Fertig</button>
+            <button class="btn btn-lg btn-primary" @onclick="AskFinish"><Icon Name="check" /> Fertig</button>
         </div>
 
         <ExercisePicker @bind-Open="_pickerOpen" Exercises="_exercises" RecentIds="_recentIds"
                         AlreadyAdded="@_workout.Exercises.Select(e => e.ExerciseId).ToHashSet()" OnPick="AddExerciseAsync" />
     }
 </div>
+
+@if (_finishOpen && _workout is not null)
+{
+    var open = WorkoutService.CountUncompleted(_workout);
+    var done = _workout.AllSets.Count() - open;
+    <div class="sheet-backdrop" @onclick="() => _finishOpen = false"></div>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="finish-title">
+        <h2 id="finish-title">Training beenden?</h2>
+        @if (open == 0)
+        {
+            <p class="muted">@Format.Plural(done, "Satz", "Sätze") abgehakt.</p>
+            <div class="dialog-actions">
+                <button class="btn btn-ghost" @onclick="() => _finishOpen = false">Abbrechen</button>
+                <button class="btn btn-primary" @onclick="() => FinishAsync(false)">Beenden</button>
+            </div>
+        }
+        else
+        {
+            <p class="muted">@Format.Plural(open, "Satz ist", "Sätze sind") nicht abgehakt. Was soll damit passieren?</p>
+            <div class="choice-list">
+                <button class="btn btn-primary btn-block" @onclick="() => FinishAsync(false)" disabled="@(done == 0)">Nicht abgehakte löschen</button>
+                <button class="btn btn-block" @onclick="() => FinishAsync(true)">Als erledigt übernehmen</button>
+                <button class="btn btn-ghost btn-block" @onclick="() => _finishOpen = false">Weiter trainieren</button>
+            </div>
+        }
+    </div>
+}
 <ConfirmDialog @ref="_confirm" />
 
 @code {
-    private bool _loading = true, _pickerOpen;
+    private bool _loading = true, _pickerOpen, _finishOpen;
     private Workout? _workout, _lastWorkout;
+    private WorkoutTemplate? _plan;
     private IReadOnlyList<Exercise> _exercises = [];
     private List<Guid> _recentIds = [];
     private IReadOnlyList<string>? _errors;
     private WorkoutEditor? _editor;
     private ConfirmDialog _confirm = default!;
-    private Timer? _timer;
+    private Timer? _clock;
+
+    private string Subtitle
+    {
+        get
+        {
+            var sets = _workout!.AllSets.ToList();
+            return $"{Format.Duration(DateTime.Now - _workout.StartedAt)} · {sets.Count(s => s.IsCompleted)} von {sets.Count} Sätzen";
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
         _exercises = await ExerciseService.GetAllAsync(includeArchived: true);
         _workout = await Workouts.GetActiveAsync();
+        await LoadPlanAsync();
         var history = await Workouts.GetHistoryAsync();
         _lastWorkout = history.FirstOrDefault();
         _recentIds = history.SelectMany(w => w.Exercises.OrderBy(e => e.Order)).Select(e => e.ExerciseId).Distinct().Take(8).ToList();
         _loading = false;
         // Refresh the elapsed time shown in the header.
-        _timer = new Timer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        _clock = new Timer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
     }
 
-    private string NameOf(Guid id) => _exercises.FirstOrDefault(e => e.Id == id)?.Name ?? "?";
+    private async Task LoadPlanAsync() =>
+        _plan = _workout?.TemplateId is { } id ? await Templates.GetAsync(id) : null;
 
     private async Task StartAsync()
     {
         _workout = await Workouts.StartAsync();
+        _plan = null;
         _pickerOpen = true;
+    }
+
+    private async Task StartPlanAsync(Guid planId)
+    {
+        _workout = await Templates.StartAsync(planId);
+        await LoadPlanAsync();
     }
 
     private async Task RepeatLastAsync()
     {
         _workout = await Workouts.StartAsync();
         foreach (var we in _lastWorkout!.Exercises.OrderBy(e => e.Order))
-            if (_exercises.Any(e => e.Id == we.ExerciseId))
-                await Workouts.AddExerciseAsync(_workout, we.ExerciseId);
+        {
+            if (_exercises.All(e => e.Id != we.ExerciseId)) continue;
+            var added = await Workouts.AddExerciseAsync(_workout, we.ExerciseId);
+            while (added.Sets.Count < we.Sets.Count) await Workouts.AddSetAsync(_workout, added);
+        }
     }
 
     private async Task AddExerciseAsync(Guid exerciseId)
@@ -106,16 +157,21 @@
         await Workouts.SaveAsync(_workout);
     }
 
-    private async Task FinishAsync()
+    private void AskFinish()
     {
         _errors = null;
-        var sets = _workout!.AllSets.Count();
-        if (!await _confirm.AskAsync("Training beenden?", $"{_workout.Exercises.Count(e => e.Sets.Count > 0)} Übung(en), {sets} Sätze.", "Beenden"))
-            return;
+        if (_workout!.AllSets.Any()) _finishOpen = true;
+        else _errors = ["Füge zuerst eine Übung mit mindestens einem Satz hinzu – oder verwirf das Training."];
+    }
+
+    private async Task FinishAsync(bool keepUncompleted)
+    {
+        _finishOpen = false;
         try
         {
-            await Workouts.FinishAsync(_workout, keepUncompleted: true); // check-off UI arrives in Task 11
-            Nav.NavigateTo($"history/{_workout.Id}?finished=true");
+            await Workouts.FinishAsync(_workout!, keepUncompleted);
+            Timer.Skip();
+            Nav.NavigateTo($"history/{_workout!.Id}?finished=true");
         }
         catch (ValidationException ex)
         {
@@ -128,8 +184,10 @@
         if (!await _confirm.AskAsync("Training verwerfen?", "Alle Sätze dieses Trainings werden gelöscht.", "Verwerfen", danger: true))
             return;
         await Workouts.DeleteAsync(_workout!.Id);
+        Timer.Skip();
         _workout = null;
+        _plan = null;
     }
 
-    public void Dispose() => _timer?.Dispose();
+    public void Dispose() => _clock?.Dispose();
 }

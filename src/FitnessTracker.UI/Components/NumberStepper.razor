@@ -2,7 +2,7 @@
 <div class="stepper @(Invalid ? "invalid" : "")">
     <button type="button" aria-label="@Label verringern" @onclick="() => CommitAsync(Value - Step)"><Icon Name="minus" Size="20" /></button>
     <input @key="_version" type="text" inputmode="@(AllowDecimals ? "decimal" : "numeric")" enterkeyhint="done" aria-label="@Label"
-           value="@Display" @onchange="OnInput" onfocus="this.select()" />
+           value="@Display" @onchange="OnInput" />
     <button type="button" aria-label="@Label erhöhen" @onclick="() => CommitAsync(Value + Step)"><Icon Name="plus" Size="20" /></button>
 </div>
 

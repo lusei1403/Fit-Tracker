@@ -1,0 +1,66 @@
+@* Start options: plans (the next one in rotation first) and an empty workout. *@
+@inject TemplateService Templates
+@inject ExerciseService ExerciseService
+@inject AppState State
+
+@if (_plans is null)
+{
+    <div class="spinner"></div>
+}
+else
+{
+    @if (_next is not null)
+    {
+        <button class="btn btn-primary btn-lg btn-block start-next" @onclick="() => OnStartPlan.InvokeAsync(_next.Id)">
+            <span class="start-next-text">
+                <span>@_next.Name starten</span>
+                <span class="start-next-sub">Nächster Plan · @Summary(_next)</span>
+            </span>
+            <Icon Name="chevron-right" Size="26" />
+        </button>
+    }
+    @if (_plans.Count > 0)
+    {
+        <div class="section-label">@(_next is null ? "Plan wählen" : "Andere Pläne")</div>
+        <ul class="list">
+            @foreach (var p in _plans.Where(p => p.Id != _next?.Id))
+            {
+                <li>
+                    <button class="list-row list-button" @onclick="() => OnStartPlan.InvokeAsync(p.Id)">
+                        <div class="list-main">
+                            <div class="list-title">@p.Name</div>
+                            <div class="list-sub">@Summary(p)</div>
+                        </div>
+                        <Icon Name="chevron-right" Class="muted" />
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+    <button class="btn @(_plans.Count == 0 ? "btn-primary btn-lg" : "") btn-block" @onclick="OnStartEmpty">
+        <Icon Name="plus" Size="20" /> @(_plans.Count == 0 ? "Training starten" : "Leeres Training")
+    </button>
+    @if (_plans.Count == 0)
+    {
+        <p class="muted small center"><a href="plaene/neu">Lege einen Plan an</a>, um mit einem Tipp loszulegen.</p>
+    }
+}
+
+@code {
+    [Parameter] public EventCallback<Guid> OnStartPlan { get; set; }
+    [Parameter] public EventCallback OnStartEmpty { get; set; }
+
+    private IReadOnlyList<WorkoutTemplate>? _plans;
+    private WorkoutTemplate? _next;
+    private Dictionary<Guid, string> _names = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _names = (await ExerciseService.GetAllAsync(includeArchived: true)).ToDictionary(e => e.Id, e => e.Name);
+        _plans = await Templates.GetAllAsync();
+        _next = State.Settings.PlanMode == PlanMode.Rotation ? await Templates.GetNextInRotationAsync() : null;
+    }
+
+    private string Summary(WorkoutTemplate p) =>
+        $"{Format.Plural(p.Exercises.Count, "Übung", "Übungen")} · {string.Join(", ", p.Exercises.OrderBy(e => e.Order).Take(3).Select(e => _names.GetValueOrDefault(e.ExerciseId, "?")))}{(p.Exercises.Count > 3 ? " …" : "")}";
+}

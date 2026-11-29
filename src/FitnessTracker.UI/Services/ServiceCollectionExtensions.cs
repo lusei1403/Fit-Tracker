@@ -21,6 +21,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<GoalService>();
         services.AddScoped<MeasurementService>();
         services.AddScoped<RestTimer>();
+        services.AddScoped<UiInterop>();
         services.AddScoped<AppState>();
         services.AddApexCharts();
         return services;
