@@ -1,18 +1,20 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Fitness Tracker</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Fit-Tracker</title>
     <base href="/" />
-    <meta name="description" content="Personal workout log and progression tracker. Works offline." />
-    <meta name="theme-color" content="#f9f9f9" />
+    <meta name="description" content="Persönliches Trainingstagebuch mit Fortschrittsanalyse. Funktioniert offline." />
+    <meta name="theme-color" content="#0E0F0C" />
     <meta name="color-scheme" content="light dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Fitness" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Fit-Tracker" />
     <link rel="stylesheet" href="_content/FitnessTracker.UI/app.css" />
     <link rel="stylesheet" href="css/loading.css" />
     <link href="manifest.webmanifest" rel="manifest" />
@@ -29,14 +31,12 @@
     </div>
 
     <div id="blazor-error-ui">
-        Something went wrong.
-        <a href="" class="reload">Reload</a>
+        Etwas ist schiefgelaufen.
+        <a href="" class="reload">Neu laden</a>
         <a class="dismiss">✕</a>
     </div>
     <script src="_framework/blazor.webassembly.js"></script>
-    <script>
-        if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
-    </script>
+    <script src="js/sw-register.js"></script>
 </body>
 
 </html>

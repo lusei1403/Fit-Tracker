@@ -2,8 +2,10 @@
 // Values cross the interop boundary as JSON strings (serialised by C#), and are stored
 // as parsed objects so they stay readable in browser dev tools.
 const DB_NAME = 'fitness-tracker';
-const DB_VERSION = 1;
-const STORES = ['exercises', 'workouts', 'settings'];
+// Version 2 added templates, goals and measurements. Upgrades only ever ADD stores,
+// so existing data is never touched.
+const DB_VERSION = 2;
+const STORES = ['exercises', 'workouts', 'settings', 'templates', 'goals', 'measurements'];
 
 let dbPromise = null;
 
