@@ -23,7 +23,7 @@ public static class ChartStyle
             FontFamily = "Inter, system-ui, sans-serif",
             Toolbar = new Toolbar { Show = false },
             Zoom = new Zoom { Enabled = false },
-            Animations = new Animations { Enabled = false },
+            Animations = new Animations { Enabled = true, Speed = 350, AnimateGradually = new AnimateGradually { Enabled = false } },
         },
         Theme = new Theme { Mode = dark ? Mode.Dark : Mode.Light },
         Colors = colors.ToList(),

@@ -116,7 +116,7 @@
         </section>
 
         <section class="card">
-            <div class="card-head"><h2>Wochenvolumen gesamt</h2><span class="muted small">12 Wochen · @State.UnitLabel</span></div>
+            <div class="card-head"><h2>Wochenvolumen gesamt</h2><span class="muted small">12 Wochen · @(State.Unit == WeightUnit.Kg ? "t" : "1000 lb")</span></div>
             <WeeklyVolumeChart Weeks="VolumeAnalyzer.WeeklyVolumeByMuscleGroup(_workouts, _exercises, Workouts.Today, 12)" />
         </section>
     }

@@ -3,6 +3,7 @@
 @inject WorkoutService Workouts
 @inject AppState State
 @inject RestTimer Timer
+@inject UiInterop Ui
 
 @foreach (var we in Workout.Exercises.OrderBy(e => e.Order).ToList())
 {
@@ -235,6 +236,7 @@
     private async Task ToggleCompletedAsync(WorkoutExercise we, SetEntry set)
     {
         var completed = !set.IsCompleted;
+        if (completed) _ = Ui.VibrateAsync(12); // light tap feedback (Android)
         await Workouts.SetCompletedAsync(Workout, set, completed);
         if (completed && set.Type != SetType.Warmup)
         {
