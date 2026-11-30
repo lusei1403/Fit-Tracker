@@ -131,8 +131,8 @@ button { cursor: pointer; }
 /* ===== Shell ===== */
 .app-shell { min-height: 100dvh; }
 .app-main { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px); }
-.page { max-width: 640px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px 16px; display: flex; flex-direction: column; gap: 14px; animation: page-in .22s ease-out backwards; /* "backwards", not "both": a filled transform would trap position:fixed sheets and dialogs inside the page */ }
-@keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+.page { max-width: 640px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px 16px; display: flex; flex-direction: column; gap: 14px; }
+
 .page > * { min-width: 0; }
 .splash { min-height: 70dvh; display: grid; place-items: center; }
 
@@ -262,14 +262,17 @@ textarea.input { padding: 10px 12px; min-height: 80px; resize: vertical; }
 .timer { font-variant-numeric: tabular-nums; }
 
 /* Sheet (bottom drawer) & dialog */
-.sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 30; animation: fade .15s ease-out; }
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-height: 88dvh; display: flex; flex-direction: column; background: var(--bg); border-radius: 20px 20px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); animation: slide-up .2s ease-out; max-width: 640px; margin: 0 auto; }
+.sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); z-index: 30; animation: fade .25s ease-out; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-height: 88dvh; display: flex; flex-direction: column; background: var(--bg); border-radius: 20px 20px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); animation: sheet-in .34s var(--ease-out) both; max-width: 640px; margin: 0 auto; }
 .sheet-grip { width: 40px; height: 4px; border-radius: 2px; background: var(--border); margin: 4px auto 10px; }
-.sheet-body { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
+.sheet > * { flex-shrink: 0; }
+.sheet > .sheet-body { flex: 1 1 auto; min-height: 0; }
+.sheet .chips { padding-top: 2px; padding-bottom: 6px; }
+.sheet-body { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
 .dialog { position: fixed; z-index: 31; left: 16px; right: 16px; top: 50%; transform: translateY(-50%); max-width: 420px; margin: 0 auto; background: var(--surface); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
 .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
 @keyframes fade { from { opacity: 0; } }
-@keyframes slide-up { from { transform: translateY(40px); opacity: 0; } }
+@keyframes slide-up { from { transform: translateY(calc(var(--move) * 40px)); opacity: 0; } }
 
 /* PR & progress */
 .pr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -320,9 +323,7 @@ details > summary { cursor: pointer; color: var(--text-2); font-size: .85rem; mi
 @media (min-width: 700px) {
     .page { padding-top: 24px; }
 }
-@media (prefers-reduced-motion: reduce) {
-    * { animation: none !important; transition: none !important; }
-}
+
 
 /* ===== Rest timer ===== */
 .rest-banner { position: sticky; top: calc(8px + env(safe-area-inset-top)); z-index: 6; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--accent); }
@@ -443,3 +444,48 @@ a.link-btn { display: block; text-align: center; margin-top: -4px; }
 .table-scroll { overflow-x: auto; }
 .metric-select { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .metric-select button { font-size: .72rem; padding: 0 2px; }
+
+/* ===== Motion system ===== */
+:root { --move: 1; --ease-out: cubic-bezier(.2, .9, .25, 1); }
+@keyframes rise { from { opacity: 0; transform: translateY(calc(var(--move) * 18px)); } }
+@keyframes sheet-in { from { transform: translateY(calc(var(--move) * 100%)); opacity: .6; } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(-50%) scale(calc(1 - var(--move) * .06)); } }
+@keyframes nav-pop { 0% { transform: scale(1); } 40% { transform: scale(calc(1 + var(--move) * .18)); } 100% { transform: scale(1); } }
+@keyframes value-bump { 0% { transform: scale(1); } 40% { transform: scale(calc(1 + var(--move) * .12)); } 100% { transform: scale(1); } }
+
+/* Page content slides in, card by card ("backwards": no lingering transform, which would
+   trap position:fixed sheets and dialogs). Fixed overlays keep their own animations. */
+.page > :not(.sheet):not(.sheet-backdrop):not(.dialog):not(.update-banner) { animation: rise .42s var(--ease-out) backwards; }
+.page > :nth-child(2) { animation-delay: 40ms; }
+.page > :nth-child(3) { animation-delay: 80ms; }
+.page > :nth-child(4) { animation-delay: 120ms; }
+.page > :nth-child(5) { animation-delay: 160ms; }
+.page > :nth-child(6) { animation-delay: 200ms; }
+.page > :nth-child(n+7) { animation-delay: 240ms; }
+.tab-pane { display: flex; flex-direction: column; gap: 14px; }
+.tab-pane > * { animation: rise .36s var(--ease-out) backwards; }
+.tab-pane > :nth-child(2) { animation-delay: 50ms; }
+.tab-pane > :nth-child(n+3) { animation-delay: 100ms; }
+.dialog { animation: dialog-in .26s var(--ease-out) both; }
+.sheet-body .list > li { animation: rise .3s var(--ease-out) backwards; }
+.sheet-body .list > li:nth-child(-n+10) { animation-delay: calc(var(--i, 0) * 1ms); }
+.nav-item.active .icon { animation: nav-pop .35s var(--ease-out); }
+.nav-item:active .icon { transform: scale(.88); transition: transform .08s; }
+.stepper input { transition: color .15s; }
+.stepper.bump input { animation: value-bump .25s var(--ease-out); }
+.list-row, .ex-card, .stat-button { -webkit-tap-highlight-color: transparent; }
+a.card:active, .ex-card:active { transform: scale(.985); transition: transform .08s; }
+.stepper.bump2 input { animation: value-bump2 .25s var(--ease-out); }
+@keyframes value-bump2 { 0% { transform: scale(1); } 40% { transform: scale(calc(1 + var(--move) * .12)); } 100% { transform: scale(1); } }
+
+/* Workout clock */
+.clock-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+.clock-big { display: block; font-size: clamp(2.4rem, 13vw, 3.4rem); line-height: .95; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.clock-progress { display: flex; flex-direction: column; align-items: flex-end; }
+.clock-progress .big-num { font-size: clamp(1.6rem, 8vw, 2.2rem); line-height: 1; }
+.workout-clock { font-variant-numeric: tabular-nums; }
+
+/* Reduced motion: keep gentle fades, drop movement (--move: 0) instead of switching everything off. */
+@media (prefers-reduced-motion: reduce) {
+    :root { --move: 0; }
+}

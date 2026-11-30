@@ -27,7 +27,7 @@
             <a class="btn btn-primary btn-lg btn-block start-next" href="workout">
                 <span class="start-next-text">
                     <span>Training fortsetzen</span>
-                    <span class="start-next-sub">@Format.Plural(_active.AllSets.Count(s => s.IsCompleted), "Satz", "Sätze") abgehakt</span>
+                    <span class="start-next-sub">läuft seit <WorkoutClock Start="_active.StartedAt" /> · @Format.Plural(_active.AllSets.Count(s => s.IsCompleted), "Satz", "Sätze") abgehakt</span>
                 </span>
                 <Icon Name="chevron-right" Size="26" />
             </a>

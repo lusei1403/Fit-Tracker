@@ -1,0 +1,26 @@
+@* Live elapsed time of the running workout, updated every second. *@
+@implements IDisposable
+
+<span class="workout-clock @Class" role="timer" aria-label="@($"Trainingsdauer {Text}")">@Text</span>
+
+@code {
+    [Parameter, EditorRequired] public DateTime Start { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private Timer? _tick;
+
+    private string Text
+    {
+        get
+        {
+            var t = DateTime.Now - Start;
+            if (t < TimeSpan.Zero) t = TimeSpan.Zero;
+            return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes:00}:{t.Seconds:00}";
+        }
+    }
+
+    protected override void OnInitialized() =>
+        _tick = new Timer(_ => InvokeAsync(StateHasChanged), null, 1000 - DateTime.Now.Millisecond, 1000);
+
+    public void Dispose() => _tick?.Dispose();
+}

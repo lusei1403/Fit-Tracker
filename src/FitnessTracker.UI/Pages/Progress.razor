@@ -24,6 +24,7 @@
     else if (Tab == "uebungen")
     {
         var cards = ExerciseOverview.Build(_workouts, _exercises, _range, _today);
+        <div class="tab-pane" @key="@($"u-{_range}")">
         @if (cards.Count == 0)
         {
             <div class="card empty">Keine Trainings in diesem Zeitraum.</div>
@@ -47,9 +48,11 @@
                 </span>
             </a>
         }
+        </div>
     }
     else if (Tab == "volume")
     {
+        <div class="tab-pane" @key="@($"v-{_range}")">
         <section class="card">
             <div class="card-head">
                 <button class="icon-btn" aria-label="Vorherige Woche" @onclick="() => _weekOffset--"><Icon Name="chevron-left" /></button>
@@ -66,6 +69,7 @@
             <div class="card-head"><h2>Wochenvolumen</h2><span class="muted small">@Format.Plural(VolumeWeeks, "Woche", "Wochen") · @(State.Unit == WeightUnit.Kg ? "t" : "1000 lb")</span></div>
             <WeeklyVolumeChart Weeks="VolumeAnalyzer.WeeklyVolumeByMuscleGroup(_workouts, _exercises, _today, VolumeWeeks)" />
         </section>
+        </div>
     }
     else
     {
@@ -73,6 +77,7 @@
         var total = StrengthTotal.History(_workouts, _measurements, StrengthTotal.BigThree).Where(p => from is null || p.Date >= from).ToList();
         var weeks = HeatWeeks;
         var heat = TrainingHeatmap.Build(_workouts, _today, weeks);
+        <div class="tab-pane" @key="@($"g-{_range}")">
 
         <section class="card">
             <div class="card-head"><h2>Kraft-Total</h2><span class="muted small">Bank + Kniebeuge + Kreuzheben</span></div>
@@ -110,6 +115,7 @@
                 <div class="stat"><div class="stat-label">Ø pro Woche</div><div class="stat-value">@Format.Decimal(heat.AveragePerWeek, "0.#")</div></div>
             </div>
         </section>
+        </div>
     }
 </div>
 

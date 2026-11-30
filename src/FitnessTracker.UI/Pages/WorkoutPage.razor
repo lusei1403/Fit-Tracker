@@ -35,6 +35,17 @@
             </Actions>
         </PageHeader>
 
+        <div class="clock-bar">
+            <div>
+                <p class="eyebrow">Trainingsdauer</p>
+                <WorkoutClock Start="_workout.StartedAt" Class="big-num clock-big" />
+            </div>
+            <div class="clock-progress">
+                <span class="big-num">@_workout.AllSets.Count(s => s.IsCompleted)<span class="muted">/@_workout.AllSets.Count()</span></span>
+                <span class="eyebrow">Sätze</span>
+            </div>
+        </div>
+
         <RestTimerBanner />
 
         <WorkoutEditor @ref="_editor" Workout="_workout" Exercises="_exercises" Plan="_plan?.Exercises" Live="true" OnChanged="StateHasChanged" />
@@ -101,7 +112,7 @@
         get
         {
             var sets = _workout!.AllSets.ToList();
-            return $"{Format.Duration(DateTime.Now - _workout.StartedAt)} · {sets.Count(s => s.IsCompleted)} von {sets.Count} Sätzen";
+            return $"Gestartet um {Format.Time(_workout.StartedAt)} · {Format.Plural(_workout.Exercises.Count, "Übung", "Übungen")}";
         }
     }
 

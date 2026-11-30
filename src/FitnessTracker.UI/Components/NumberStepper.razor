@@ -1,5 +1,5 @@
 @* Big-touch number input with −/+ buttons. Accepts "," or "." as decimal separator. *@
-<div class="stepper @(Invalid ? "invalid" : "")">
+<div class="stepper @(Invalid ? "invalid" : "") @_bumpClass">
     <button type="button" aria-label="@Label verringern" @onclick="() => CommitAsync(Value - Step)"><Icon Name="minus" Size="20" /></button>
     <input @key="_version" type="text" inputmode="@(AllowDecimals ? "decimal" : "numeric")" enterkeyhint="done" aria-label="@Label"
            value="@Display" @onchange="OnInput" />
@@ -14,6 +14,16 @@
     [Parameter] public string Label { get; set; } = "Wert";
     [Parameter] public bool Invalid { get; set; }
     [Parameter] public EventCallback<decimal> ValueChanged { get; set; }
+
+    // Alternating class names restart the little "bump" animation on every value change.
+    private decimal? _last;
+    private string _bumpClass = "";
+
+    protected override void OnParametersSet()
+    {
+        if (_last is not null && _last != Value) _bumpClass = _bumpClass == "bump" ? "bump2" : "bump";
+        _last = Value;
+    }
 
     private string Display => Value.ToString(AllowDecimals ? "0.##" : "0", CultureInfo.GetCultureInfo("de-DE"));
 
