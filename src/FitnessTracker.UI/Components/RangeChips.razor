@@ -1,0 +1,17 @@
+@* Time-range switch used on all analysis charts. *@
+<div class="range-chips" role="radiogroup" aria-label="Zeitraum">
+    @foreach (var (r, label) in Options)
+    {
+        <button role="radio" aria-checked="@Aria(r == Value)" class="chip @(r == Value ? "active" : "")" @onclick="() => ValueChanged.InvokeAsync(r)">@label</button>
+    }
+</div>
+
+@code {
+    [Parameter] public TimeRange Value { get; set; } = TimeRange.Months3;
+    [Parameter] public EventCallback<TimeRange> ValueChanged { get; set; }
+
+    private static readonly (TimeRange, string)[] Options =
+    [
+        (TimeRange.Weeks4, "4 W"), (TimeRange.Months3, "3 M"), (TimeRange.Months6, "6 M"), (TimeRange.Year1, "1 J"), (TimeRange.All, "Alles"),
+    ];
+}

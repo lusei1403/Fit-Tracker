@@ -117,4 +117,23 @@ public class GoalProgressTests
         var ok = await app.GoalService.CreateAsync(GoalType.ExerciseHeaviest, Core.Services.SeedData.Exercises[0].Id, 100, new DateOnly(2027, 3, 1));
         Assert.Equal(0m, ok.StartValue);
     }
+
+    [Fact]
+    public async Task GetWithStatus_includes_forecast()
+    {
+        var app = await new TestApp().SeededAsync();
+        var bench = Core.Services.SeedData.Exercises[0].Id;
+        for (var i = 0; i < 5; i++)
+        {
+            var w = await app.WorkoutService.StartAsync();
+            var we = await app.WorkoutService.AddExerciseAsync(w, bench);
+            await app.WorkoutService.UpdateSetAsync(w, we.Sets[0], 90 + i * 2.5m, 1, null);
+            await app.WorkoutService.FinishAsync(w, keepUncompleted: true);
+            app.Time.Now = app.Time.Now.AddDays(7);
+        }
+        await app.GoalService.CreateAsync(GoalType.ExerciseOneRepMax, bench, 120, null);
+        var g = Assert.Single(await app.GoalService.GetWithStatusAsync());
+        Assert.NotNull(g.Forecast);
+        Assert.True(g.Forecast > DateOnly.FromDateTime(app.Time.Now));
+    }
 }

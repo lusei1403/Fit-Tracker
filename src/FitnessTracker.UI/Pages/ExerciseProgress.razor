@@ -1,0 +1,220 @@
+@page "/progress/{Id:guid}"
+@inject WorkoutService Workouts
+@inject ExerciseService ExerciseService
+@inject GoalService GoalSvc
+@inject AppState State
+@inject NavigationManager Nav
+
+<PageTitle>@(_exercise?.Name ?? "Übung")</PageTitle>
+<div class="page">
+    <PageHeader Title="@(_exercise?.Name ?? "Übung")" BackHref="progress"
+                Subtitle="@(_exercise is null ? null : $"{Format.Enum(_exercise.MuscleGroup)} · {Format.Enum(_exercise.Equipment)}")" />
+
+    @if (_workouts is null || _exercise is null)
+    {
+        @if (_notFound) { <p class="empty">Übung nicht gefunden.</p> } else { <div class="spinner"></div> }
+    }
+    else if (_all.Count == 0)
+    {
+        <div class="card empty">Diese Übung hast du noch nicht trainiert.</div>
+    }
+    else
+    {
+        @if (_stagnation is { IsStagnant: true })
+        {
+            <div class="alert alert-warning" role="status">
+                <Icon Name="alert" Size="20" />
+                <div><strong>Plateau erkannt.</strong> Kein e1RM-Fortschritt in den letzten @StagnationDetector.DefaultWindow Einheiten
+                    (zuletzt @Format.Weight(_stagnation.BestInWindowKg!.Value, State.Unit), davor @Format.Weight(_stagnation.BestBeforeWindowKg!.Value, State.Unit)).
+                    Probier eine Deload-Woche, einen anderen Wiederholungsbereich oder kleinere Sprünge.</div>
+            </div>
+        }
+
+        <RangeChips Value="_range" ValueChanged="r => { _range = r; Recalc(); }" />
+        <div class="segmented metric-select" role="radiogroup" aria-label="Kennzahl">
+            @foreach (var (m, label) in Metrics)
+            {
+                <button role="radio" aria-checked="@Aria(m == _metric)" class="@(m == _metric ? "active" : "")" @onclick="() => { _metric = m; Recalc(); }">@label</button>
+            }
+        </div>
+
+        <section class="card">
+            <div class="card-head">
+                <h2>@MetricTitle</h2>
+                @if (_trend is { } t)
+                {
+                    <span class="trend-chip @(t.PerMonth > 0 ? "up" : t.PerMonth < 0 ? "down" : "")">@TrendText(t)</span>
+                }
+            </div>
+            @if (_points.Count < 2)
+            {
+                <p class="empty">Zu wenige Einheiten in diesem Zeitraum für einen Verlauf.</p>
+            }
+            else
+            {
+                <ExerciseChart Points="_points" Trend="_trend" MainName="@_exercise.Name" IsWeight="@IsWeightMetric" Unit="@MetricUnit"
+                               ComparePoints="_comparePoints" CompareName="@_compareName" />
+            }
+            <label class="field" style="margin-top: 10px">
+                <span>Vergleichen mit</span>
+                <select class="input" value="@(_compareId?.ToString() ?? "")" @onchange="SetCompare">
+                    <option value="">– keine –</option>
+                    @foreach (var e in _trained.Where(e => e.Id != _exercise.Id)) { <option value="@e.Id">@e.Name</option> }
+                </select>
+            </label>
+            @if (_goal is { } g)
+            {
+                <div style="margin-top: 12px"><GoalBar Item="g" ExerciseName="@_exercise.Name" /></div>
+            }
+        </section>
+
+        @if (_records is not null)
+        {
+            <div class="pr-grid">
+                <div class="pr">
+                    <div class="pr-label">Schwerstes</div>
+                    <div class="pr-value">@WeightOrBw(_records.HeaviestWeight.WeightKg)</div>
+                    <div class="pr-sub">× @_records.HeaviestWeight.Reps · @Format.ShortDate(_records.HeaviestWeight.Date)</div>
+                </div>
+                <div class="pr">
+                    <div class="pr-label">Bestes e1RM</div>
+                    <div class="pr-value">@(_records.BestEstimatedOneRepMax.EstimatedOneRepMaxKg > 0 ? Format.Weight(_records.BestEstimatedOneRepMax.EstimatedOneRepMaxKg, State.Unit) : "–")</div>
+                    <div class="pr-sub">@Format.Set(_records.BestEstimatedOneRepMax.WeightKg, _records.BestEstimatedOneRepMax.Reps, State.Unit)</div>
+                </div>
+                <div class="pr">
+                    <div class="pr-label">Meiste Wdh.</div>
+                    <div class="pr-value">@_records.MostReps.Reps</div>
+                    <div class="pr-sub">@WeightOrBw(_records.MostReps.WeightKg) · @Format.ShortDate(_records.MostReps.Date)</div>
+                </div>
+            </div>
+        }
+
+        @if (_e1Rm > 0)
+        {
+            <section class="card">
+                <div class="card-head"><h2>Wiederholungs-Rechner</h2><span class="muted small">e1RM @Format.Weight(_e1Rm, State.Unit)</span></div>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead><tr><th>Wdh.</th><th>Machbar (ca.)</th><th>Deine Bestleistung</th></tr></thead>
+                        <tbody>
+                            @foreach (var (calc, best) in RepMaxTable.From(_e1Rm, RepCounts).Zip(_bestByReps))
+                            {
+                                <tr>
+                                    <td>@calc.Reps</td>
+                                    <td>@Format.Weight(RoundDown(calc.WeightKg), State.Unit)</td>
+                                    <td>@(best.Set is { } s ? $"{Format.Weight(s.WeightKg, State.Unit)} × {s.Reps}" : "–")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="muted small" style="margin-top: 8px">„Machbar“ ist aus deinem geschätzten 1RM berechnet (Epley) – ein Richtwert für die Gewichtswahl.</p>
+            </section>
+        }
+
+        <section class="card">
+            <div class="card-head"><h2>Einheiten</h2><span class="muted small">@_all.Count gesamt</span></div>
+            <table class="data-table">
+                <thead><tr><th>Datum</th><th>Bester Satz</th><th>e1RM</th></tr></thead>
+                <tbody>
+                    @foreach (var s in _sessions.AsEnumerable().Reverse().Take(12))
+                    {
+                        var top = s.Sets.MaxBy(x => (OneRepMax.Epley(x.WeightKg, x.Reps), x.Reps))!;
+                        <tr @onclick="@(() => Nav.NavigateTo($"history/{s.WorkoutId}"))" style="cursor: pointer">
+                            <td>@Format.ShortDate(s.Date)</td>
+                            <td>@Format.Set(top.WeightKg, top.Reps, State.Unit)</td>
+                            <td>@(s.BestEstimatedOneRepMax > 0 ? Format.Number(s.BestEstimatedOneRepMax, State.Unit) : "–")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private static readonly int[] RepCounts = [1, 3, 5, 8, 10, 12];
+    private static readonly (ExerciseMetric, string)[] Metrics =
+        [(ExerciseMetric.EstimatedOneRepMax, "e1RM"), (ExerciseMetric.TopWeight, "Top"), (ExerciseMetric.Volume, "Volumen"), (ExerciseMetric.TotalReps, "Wdh.")];
+
+    private IReadOnlyList<Workout>? _workouts;
+    private Exercise? _exercise;
+    private bool _notFound;
+    private List<Exercise> _trained = [];
+    private TimeRange _range = TimeRange.Months6;
+    private ExerciseMetric _metric = ExerciseMetric.EstimatedOneRepMax;
+    private IReadOnlyList<MetricValue> _all = [], _points = [];
+    private IReadOnlyList<MetricValue>? _comparePoints;
+    private Guid? _compareId;
+    private string? _compareName;
+    private TrendLine? _trend;
+    private PersonalRecords? _records;
+    private StagnationResult? _stagnation;
+    private IReadOnlyList<ExerciseSession> _sessions = [];
+    private IReadOnlyList<RepBest> _bestByReps = [];
+    private GoalWithStatus? _goal;
+    private decimal _e1Rm;
+
+    private bool IsWeightMetric => _metric is ExerciseMetric.EstimatedOneRepMax or ExerciseMetric.TopWeight or ExerciseMetric.Volume;
+    private string MetricUnit => _metric == ExerciseMetric.TotalReps ? "Wdh." : State.UnitLabel;
+    private string MetricTitle => _metric switch
+    {
+        ExerciseMetric.EstimatedOneRepMax => "Geschätztes 1RM",
+        ExerciseMetric.TopWeight => "Top-Gewicht",
+        ExerciseMetric.Volume => "Volumen pro Einheit",
+        _ => "Wiederholungen pro Einheit",
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _workouts = await Workouts.GetAllAsync();
+        var exercises = await ExerciseService.GetAllAsync(includeArchived: true);
+        _exercise = exercises.FirstOrDefault(e => e.Id == Id);
+        _notFound = _exercise is null;
+        if (_exercise is null) return;
+        var trainedIds = _workouts.Where(w => w.IsCompleted).SelectMany(w => w.Exercises).Select(e => e.ExerciseId).ToHashSet();
+        _trained = exercises.Where(e => trainedIds.Contains(e.Id)).OrderBy(e => e.Name).ToList();
+        _records = PersonalRecordAnalyzer.GetRecords(_workouts, Id);
+        _stagnation = StagnationDetector.Analyze(_workouts, Id);
+        _sessions = Sessions.ForExercise(_workouts, Id);
+        _bestByReps = PersonalRecordAnalyzer.BestByReps(_workouts, Id, RepCounts);
+        _e1Rm = _records?.BestEstimatedOneRepMax.EstimatedOneRepMaxKg ?? 0;
+        _goal = (await GoalSvc.GetWithStatusAsync()).FirstOrDefault(g => g.Goal.ExerciseId == Id && !g.Status.Reached);
+        _compareId = null;
+        Recalc();
+    }
+
+    private void Recalc()
+    {
+        var from = TimeRanges.From(_range, Workouts.Today);
+        _all = ProgressionAnalyzer.MetricHistory(_workouts!, Id, _metric, null);
+        _points = ProgressionAnalyzer.MetricHistory(_workouts!, Id, _metric, from);
+        _trend = Trend.Fit(_points.Select(p => (p.Date, p.Value)).ToList());
+        _comparePoints = _compareId is { } c ? ProgressionAnalyzer.MetricHistory(_workouts!, c, _metric, from) : null;
+        _compareName = _compareId is { } c2 ? _trained.FirstOrDefault(e => e.Id == c2)?.Name : null;
+    }
+
+    private void SetCompare(ChangeEventArgs e)
+    {
+        _compareId = Guid.TryParse(e.Value?.ToString(), out var id) ? id : null;
+        Recalc();
+    }
+
+    private string TrendText(TrendLine t)
+    {
+        var perMonth = IsWeightMetric ? UnitConverter.FromKg(t.PerMonth, State.Unit) : t.PerMonth;
+        var sign = perMonth > 0 ? "+" : "";
+        return $"{sign}{Format.Decimal(perMonth, "0.#")} {MetricUnit}/Monat";
+    }
+
+    /// <summary>Round down to 0.5 in the display unit (a weight you can actually load).</summary>
+    private decimal RoundDown(decimal kg)
+    {
+        var shown = UnitConverter.FromKg(kg, State.Unit);
+        return UnitConverter.ToKg(Math.Floor(shown * 2) / 2, State.Unit);
+    }
+
+    private string WeightOrBw(decimal kg) => kg == 0 ? "KG" : Format.Weight(kg, State.Unit);
+}

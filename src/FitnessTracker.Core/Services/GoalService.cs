@@ -5,7 +5,8 @@ using FitnessTracker.Core.Validation;
 
 namespace FitnessTracker.Core.Services;
 
-public sealed record GoalWithStatus(Goal Goal, GoalStatus Status);
+/// <param name="Forecast">Estimated date the goal is reached at the recent pace, if predictable.</param>
+public sealed record GoalWithStatus(Goal Goal, GoalStatus Status, DateOnly? Forecast = null);
 
 public class GoalService(
     IGoalRepository goals,
@@ -25,7 +26,7 @@ public class GoalService(
         var w = await workouts.GetAllAsync();
         var m = await measurements.GetAllAsync();
         return (await goals.GetAllAsync())
-            .Select(g => new GoalWithStatus(g, GoalProgress.Evaluate(g, w, m, Today)))
+            .Select(g => new GoalWithStatus(g, GoalProgress.Evaluate(g, w, m, Today), GoalForecast.Estimate(g, w, m, Today)))
             .OrderBy(x => x.Status.Reached)
             .ThenByDescending(x => x.Status.Percent)
             .ToList();

@@ -1,0 +1,31 @@
+@* Tiny inline-SVG trend line (no chart library; cheap enough for long lists). *@
+@if (Values.Count >= 2)
+{
+    <svg class="sparkline @(Rising ? "up" : Falling ? "down" : "")" viewBox="0 0 100 32" preserveAspectRatio="none" role="img" aria-label="@Label">
+        <polyline points="@Points" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round" />
+        <circle cx="100" cy="@LastY" r="2.5" fill="currentColor" vector-effect="non-scaling-stroke" />
+    </svg>
+}
+else
+{
+    <span class="sparkline empty" aria-hidden="true"></span>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<decimal> Values { get; set; } = [];
+    [Parameter] public string Label { get; set; } = "Verlauf";
+
+    private bool Rising => Values.Count >= 2 && Values[^1] > Values[0];
+    private bool Falling => Values.Count >= 2 && Values[^1] < Values[0];
+
+    private decimal Min => Values.Min();
+    private decimal Max => Values.Max();
+
+    private string Y(decimal v) =>
+        (Max == Min ? 16m : 29m - (v - Min) / (Max - Min) * 26m).ToString("0.##", CultureInfo.InvariantCulture);
+
+    private string Points => string.Join(" ", Values.Select((v, i) =>
+        $"{(Values.Count == 1 ? 0 : i * 100m / (Values.Count - 1)).ToString("0.##", CultureInfo.InvariantCulture)},{Y(v)}"));
+
+    private string LastY => Y(Values[^1]);
+}

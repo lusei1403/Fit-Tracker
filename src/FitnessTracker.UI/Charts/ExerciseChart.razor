@@ -1,0 +1,77 @@
+@using ApexCharts
+@using Format = FitnessTracker.UI.Services.Format
+@inject AppState State
+
+@* Main exercise chart: value line, record markers, dashed trend and an optional comparison exercise. *@
+<div class="legend">
+    <span class="legend-item"><span class="swatch" style="background: @MainColor"></span>@MainName</span>
+    @if (_records.Count > 0) { <span class="legend-item"><span class="swatch round" style="background: @RecordColor"></span>Rekord</span> }
+    @if (_trend.Count > 0) { <span class="legend-item"><span class="swatch dash" style="border-color: @TrendColor"></span>Trend</span> }
+    @if (ComparePoints is { Count: > 0 }) { <span class="legend-item"><span class="swatch" style="background: @ChartStyle.Series2(State.IsDark)"></span>@CompareName</span> }
+</div>
+<div class="chart-box">
+    <ApexChart @key="_key" TItem="Pt" Options="_options" Height="260" XAxisType="XAxisType.Datetime">
+        <ApexPointSeries TItem="Pt" Items="_main" Name="@MainName" SeriesType="SeriesType.Line" XValue="p => p.X" YValue="p => p.Y"
+                         Stroke="@(new SeriesStroke { Width = 2, Color = MainColor })" />
+        @if (_records.Count > 0)
+        {
+            <ApexPointSeries TItem="Pt" Items="_records" Name="Rekord" SeriesType="SeriesType.Scatter" XValue="p => p.X" YValue="p => p.Y" />
+        }
+        @if (_trend.Count > 0)
+        {
+            <ApexPointSeries TItem="Pt" Items="_trend" Name="Trend" SeriesType="SeriesType.Line" XValue="p => p.X" YValue="p => p.Y"
+                             Stroke="@(new SeriesStroke { Width = 2, DashSpace = 6, Color = TrendColor })" />
+        }
+        @if (ComparePoints is { Count: > 0 })
+        {
+            <ApexPointSeries TItem="Pt" Items="_compare" Name="@CompareName" SeriesType="SeriesType.Line" XValue="p => p.X" YValue="p => p.Y"
+                             Stroke="@(new SeriesStroke { Width = 2, Color = ChartStyle.Series2(State.IsDark) })" />
+        }
+    </ApexChart>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<MetricValue> Points { get; set; } = [];
+    [Parameter] public TrendLine? Trend { get; set; }
+    [Parameter] public string MainName { get; set; } = "";
+    [Parameter] public IReadOnlyList<MetricValue>? ComparePoints { get; set; }
+    [Parameter] public string? CompareName { get; set; }
+    /// <summary>True for weight metrics (converted to the display unit).</summary>
+    [Parameter] public bool IsWeight { get; set; } = true;
+    [Parameter] public string Unit { get; set; } = "";
+
+    public sealed record Pt(DateTime X, decimal Y);
+
+    private List<Pt> _main = [], _records = [], _trend = [], _compare = [];
+    private ApexChartOptions<Pt> _options = new();
+    private string _key = "";
+
+    private string MainColor => ComparePoints is { Count: > 0 } ? ChartStyle.Series1(State.IsDark) : ChartStyle.Accent(State.IsDark);
+    private string RecordColor => State.IsDark ? "#FFB020" : "#A35F00";
+    private string TrendColor => State.IsDark ? "#9A9E92" : "#575B50";
+
+    private decimal Show(decimal v) => IsWeight ? UnitConverter.Display(v, State.Unit) : v;
+    private static DateTime X(DateOnly d) => d.ToDateTime(TimeOnly.MinValue);
+
+    protected override void OnParametersSet()
+    {
+        var comparing = ComparePoints is { Count: > 0 };
+        _main = Points.Select(p => new Pt(X(p.Date), Show(p.Value))).ToList();
+        // While comparing, only the two lines are shown so colours stay unambiguous.
+        _records = comparing ? [] : Points.Where(p => p.IsRecord).Select(p => new Pt(X(p.Date), Show(p.Value))).ToList();
+        _trend = !comparing && Trend is { } t && Points.Count >= 2
+            ? [new Pt(X(Points[0].Date), Show(t.ValueAt(Points[0].Date))), new Pt(X(Points[^1].Date), Show(t.ValueAt(Points[^1].Date)))]
+            : [];
+        _compare = ComparePoints?.Select(p => new Pt(X(p.Date), Show(p.Value))).ToList() ?? [];
+        _key = $"{State.IsDark}-{State.Unit}-{_main.Count}-{_records.Count}-{_trend.Count}-{_compare.Count}-{MainName}-{CompareName}";
+
+        _options = ChartStyle.Base<Pt>(State.IsDark);
+        _options.Colors = new List<string> { MainColor, RecordColor, TrendColor, ChartStyle.Series2(State.IsDark) }
+            .Where((_, i) => i == 0 || (i == 1 && _records.Count > 0) || (i == 2 && _trend.Count > 0) || (i == 3 && _compare.Count > 0)).ToList();
+        _options.Markers = new Markers { Size = 4, StrokeWidth = 2, StrokeColors = ChartStyle.Surface(State.IsDark), Hover = new MarkersHover { Size = 7 } };
+        _options.Xaxis = new XAxis { Type = XAxisType.Datetime, Labels = new XAxisLabels { DatetimeUTC = false, Format = "dd.MM." } };
+        _options.Yaxis = [new YAxis { DecimalsInFloat = IsWeight ? 1 : 0, Title = new AxisTitle { Text = Unit } }];
+        _options.Tooltip!.X = new TooltipX { Format = "dd.MM.yyyy" };
+        _options.Tooltip.Shared = false;
+    }
+}

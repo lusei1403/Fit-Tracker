@@ -16,7 +16,9 @@
     <div class="goal-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@((int)Item.Status.Percent)" aria-label="@Title">
         <div style="width: @Item.Status.Percent.ToString("0.#", CultureInfo.InvariantCulture)%"></div>
     </div>
-    <p class="muted small goal-sub"><strong class="goal-current">@Value(Item.Status.Current)</strong> von @Value(Item.Goal.TargetValue) · @Format.Decimal(Item.Status.Percent, "0") %</p>
+    <p class="muted small goal-sub"><strong class="goal-current">@Value(Item.Status.Current)</strong> von @Value(Item.Goal.TargetValue) · @Format.Decimal(Item.Status.Percent, "0") %
+        @if (Item.Forecast is { } f) { <span> · Prognose: ca. @f.ToString("MMMM yyyy", CultureInfo.GetCultureInfo("de-DE"))</span> }
+    </p>
 </div>
 
 @code {

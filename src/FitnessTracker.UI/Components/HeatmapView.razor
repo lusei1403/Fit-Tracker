@@ -1,0 +1,17 @@
+@* Training days as a GitHub-style grid: columns = weeks, rows = Mon–Sun. *@
+<div class="heatmap" style="grid-template-columns: repeat(@Map.Weeks.Count, minmax(9px, 1fr))" role="img" aria-label="@($"{Map.Total} Trainings in {Map.Weeks.Count} Wochen, im Schnitt {Format.Decimal(Map.AveragePerWeek, "0.#")} pro Woche")">
+    @foreach (var week in Map.Weeks)
+    {
+        @for (var d = 0; d < 7; d++)
+        {
+            var date = week.Start.AddDays(d);
+            var n = week.Days[d];
+            <span class="heat @(date > Today ? "future" : n >= 2 ? "l3" : n == 1 ? "l2" : "")" title="@($"{date.ToString("dd.MM.", CultureInfo.InvariantCulture)}: {n}")"></span>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FitnessTracker.Core.Analysis.Heatmap Map { get; set; } = default!;
+    [Parameter] public DateOnly Today { get; set; }
+}

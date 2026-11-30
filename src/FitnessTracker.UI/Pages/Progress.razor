@@ -1,6 +1,7 @@
 @page "/progress"
 @inject WorkoutService Workouts
 @inject ExerciseService ExerciseService
+@inject MeasurementService Measurements
 @inject AppState State
 @inject NavigationManager Nav
 
@@ -9,99 +10,45 @@
     <PageHeader Title="Fortschritt" />
 
     <div class="segmented" role="tablist">
-        <button role="tab" aria-selected="@Aria(!VolumeTab)" class="@(!VolumeTab ? "active" : "")" @onclick="() => SetTab(false)">Übung</button>
-        <button role="tab" aria-selected="@Aria(VolumeTab)" class="@(VolumeTab ? "active" : "")" @onclick="() => SetTab(true)">Volumen</button>
+        <button role="tab" aria-selected="@Aria(Tab == "uebungen")" class="@(Tab == "uebungen" ? "active" : "")" @onclick="@(() => SetTab(null))">Übungen</button>
+        <button role="tab" aria-selected="@Aria(Tab == "volume")" class="@(Tab == "volume" ? "active" : "")" @onclick="@(() => SetTab("volume"))">Volumen</button>
+        <button role="tab" aria-selected="@Aria(Tab == "gesamt")" class="@(Tab == "gesamt" ? "active" : "")" @onclick="@(() => SetTab("gesamt"))">Gesamt</button>
     </div>
+
+    <RangeChips Value="_range" ValueChanged="SetRange" />
 
     @if (_workouts is null)
     {
         <div class="spinner"></div>
     }
-    else if (!VolumeTab)
+    else if (Tab == "uebungen")
     {
-        @if (_trained.Count == 0)
+        var cards = ExerciseOverview.Build(_workouts, _exercises, _range, _today);
+        @if (cards.Count == 0)
         {
-            <div class="card empty">Schließe ein Training ab, dann siehst du hier deinen Fortschritt.</div>
+            <div class="card empty">Keine Trainings in diesem Zeitraum.</div>
         }
-        else
+        @foreach (var c in cards)
         {
-            <select class="input" aria-label="Übung" value="@_selected?.Id" @onchange="SelectExercise">
-                @foreach (var e in _trained) { <option value="@e.Id">@e.Name</option> }
-            </select>
-
-            @if (_selected is not null)
-            {
-                @if (_stagnation is { IsStagnant: true })
-                {
-                    <div class="alert alert-warning" role="status">
-                        <Icon Name="alert" Size="20" />
-                        <div>
-                            <strong>Plateau erkannt.</strong>
-                            Dein geschätztes 1RM hat sich in den letzten @StagnationDetector.DefaultWindow Einheiten nicht verbessert
-                            (zuletzt bestes @Format.Weight(_stagnation.BestInWindowKg!.Value, State.Unit), davor
-                            @Format.Weight(_stagnation.BestBeforeWindowKg!.Value, State.Unit)).
-                            Probier eine Deload-Woche, einen anderen Wiederholungsbereich oder kleinere Sprünge.
-                        </div>
-                    </div>
-                }
-
-                @if (_records is not null)
-                {
-                    <div class="pr-grid">
-                        <div class="pr">
-                            <div class="pr-label">Schwerstes</div>
-                            <div class="pr-value num">@WeightOrBw(_records.HeaviestWeight.WeightKg)</div>
-                            <div class="pr-sub">× @_records.HeaviestWeight.Reps · @Format.ShortDate(_records.HeaviestWeight.Date)</div>
-                        </div>
-                        <div class="pr">
-                            <div class="pr-label">Bestes e1RM</div>
-                            <div class="pr-value num">@(_records.BestEstimatedOneRepMax.EstimatedOneRepMaxKg > 0 ? Format.Weight(_records.BestEstimatedOneRepMax.EstimatedOneRepMaxKg, State.Unit) : "–")</div>
-                            <div class="pr-sub">@Format.Set(_records.BestEstimatedOneRepMax.WeightKg, _records.BestEstimatedOneRepMax.Reps, State.Unit)</div>
-                        </div>
-                        <div class="pr">
-                            <div class="pr-label">Meiste Wdh.</div>
-                            <div class="pr-value num">@_records.MostReps.Reps</div>
-                            <div class="pr-sub">@WeightOrBw(_records.MostReps.WeightKg) · @Format.ShortDate(_records.MostReps.Date)</div>
-                        </div>
-                    </div>
-                }
-
-                <section class="card">
-                    <div class="card-head">
-                        <h2>Geschätztes 1RM</h2>
-                        <span class="muted small">Epley</span>
-                    </div>
-                    @if (_history.Count(h => h.EstimatedOneRepMaxKg > 0) < 2)
+            <a class="card ex-card" href="progress/@c.Exercise.Id">
+                <span class="ex-name">@c.Exercise.Name</span>
+                <span class="ex-meta">
+                    @if (c.CurrentE1Rm > 0) { <span><span class="ex-value">@Format.Number(c.CurrentE1Rm, State.Unit)</span> @State.UnitLabel e1RM</span> }
+                    else { <span>Körpergewicht</span> }
+                    <span>zuletzt @Format.ShortDate(c.LastTrained)</span>
+                    @if (c.IsStagnant) { <span class="badge badge-warning">Plateau</span> }
+                </span>
+                <span class="ex-side">
+                    <Sparkline Values="c.Sparkline" Label="@($"e1RM-Verlauf {c.Exercise.Name}")" />
+                    @if (c.ChangePercent is { } p)
                     {
-                        <p class="empty">Trainiere diese Übung mindestens zweimal mit Gewicht, um einen Verlauf zu sehen.</p>
+                        <span class="trend-chip @(p > 0 ? "up" : p < 0 ? "down" : "")">@(p > 0 ? "▲ +" : p < 0 ? "▼ " : "")@Format.Decimal(p, "0.#") %</span>
                     }
-                    else
-                    {
-                        <OneRepMaxChart History="_history.Where(h => h.EstimatedOneRepMaxKg > 0).ToList()" />
-                    }
-                </section>
-
-                <section class="card">
-                    <div class="card-head"><h2>Einheiten</h2><span class="muted small">@_sessions.Count gesamt</span></div>
-                    <table class="data-table">
-                        <thead><tr><th>Datum</th><th>Bester Satz</th><th>e1RM</th></tr></thead>
-                        <tbody>
-                            @foreach (var s in _sessions.AsEnumerable().Reverse().Take(10))
-                            {
-                                var top = s.Sets.MaxBy(x => (OneRepMax.Epley(x.WeightKg, x.Reps), x.Reps))!;
-                                <tr @onclick="@(() => Nav.NavigateTo($"history/{s.WorkoutId}"))" style="cursor:pointer">
-                                    <td>@Format.ShortDate(s.Date)</td>
-                                    <td>@Format.Set(top.WeightKg, top.Reps, State.Unit)</td>
-                                    <td>@(s.BestEstimatedOneRepMax > 0 ? Format.Number(s.BestEstimatedOneRepMax, State.Unit) : "–")</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </section>
-            }
+                </span>
+            </a>
         }
     }
-    else
+    else if (Tab == "volume")
     {
         <section class="card">
             <div class="card-head">
@@ -112,61 +59,104 @@
                 </div>
                 <button class="icon-btn" aria-label="Nächste Woche" disabled="@(_weekOffset >= 0)" @onclick="() => _weekOffset++"><Icon Name="chevron-right" /></button>
             </div>
-            <MuscleVolumeChart Weeks="MuscleWeeks" WeekLabel="@(_weekOffset == 0 ? "Diese Woche" : "Gewählte Woche")" />
+            <MuscleVolumeChart Weeks="VolumeAnalyzer.WeeklyVolumeByMuscleGroup(_workouts, _exercises, SelectedWeek, 5)" WeekLabel="@(_weekOffset == 0 ? "Diese Woche" : "Gewählte Woche")" />
         </section>
 
         <section class="card">
-            <div class="card-head"><h2>Wochenvolumen gesamt</h2><span class="muted small">12 Wochen · @(State.Unit == WeightUnit.Kg ? "t" : "1000 lb")</span></div>
-            <WeeklyVolumeChart Weeks="VolumeAnalyzer.WeeklyVolumeByMuscleGroup(_workouts, _exercises, Workouts.Today, 12)" />
+            <div class="card-head"><h2>Wochenvolumen</h2><span class="muted small">@Format.Plural(VolumeWeeks, "Woche", "Wochen") · @(State.Unit == WeightUnit.Kg ? "t" : "1000 lb")</span></div>
+            <WeeklyVolumeChart Weeks="VolumeAnalyzer.WeeklyVolumeByMuscleGroup(_workouts, _exercises, _today, VolumeWeeks)" />
+        </section>
+    }
+    else
+    {
+        var from = TimeRanges.From(_range, _today);
+        var total = StrengthTotal.History(_workouts, _measurements, StrengthTotal.BigThree).Where(p => from is null || p.Date >= from).ToList();
+        var weeks = HeatWeeks;
+        var heat = TrainingHeatmap.Build(_workouts, _today, weeks);
+
+        <section class="card">
+            <div class="card-head"><h2>Kraft-Total</h2><span class="muted small">Bank + Kniebeuge + Kreuzheben</span></div>
+            @if (total.Count == 0)
+            {
+                <p class="muted small">Trainiere Bankdrücken, Kniebeuge und Kreuzheben, dann erscheint hier die Summe deiner geschätzten 1RM.</p>
+            }
+            else
+            {
+                var hasRelative = total.Any(p => p.Relative is not null);
+                <div class="kpi-row">
+                    <div class="stat"><div class="stat-label">Total</div><div class="stat-value">@Format.Number(total[^1].TotalKg, State.Unit)<span class="stat-unit">@State.UnitLabel</span></div>
+                        @if (total.Count >= 2) { var d = total[^1].TotalKg - total[0].TotalKg; <span class="small @(d >= 0 ? "delta-up" : "delta-down")">@(d >= 0 ? "+" : "")@Format.Number(d, State.Unit) @State.UnitLabel im Zeitraum</span> }
+                    </div>
+                    <div class="stat"><div class="stat-label">× Körpergewicht</div><div class="stat-value">@(total[^1].Relative is { } r ? Format.Decimal(r, "0.00") : "–")</div>
+                        @if (!hasRelative) { <span class="muted small"><a href="koerper/neu">Gewicht eintragen</a></span> }
+                    </div>
+                </div>
+                <div class="segmented" style="margin-top: 10px" role="radiogroup" aria-label="Darstellung">
+                    <button role="radio" aria-checked="@Aria(!_relative)" class="@(!_relative ? "active" : "")" @onclick="() => _relative = false">Absolut</button>
+                    <button role="radio" aria-checked="@Aria(_relative)" class="@(_relative ? "active" : "")" disabled="@(!hasRelative)" @onclick="() => _relative = true">Relativ</button>
+                </div>
+                var series = _relative
+                    ? total.Where(p => p.Relative is not null).Select(p => new MetricPoint(p.Date, Math.Round(p.Relative!.Value, 2))).ToList()
+                    : total.Select(p => new MetricPoint(p.Date, UnitConverter.Display(p.TotalKg, State.Unit))).ToList();
+                @if (series.Count >= 2) { <MetricChart Points="series" Unit="@(_relative ? "× KG" : State.UnitLabel)" /> }
+            }
+        </section>
+
+        <section class="card">
+            <div class="card-head"><h2>Trainingstage</h2><span class="muted small">@Format.Plural(weeks, "Woche", "Wochen")</span></div>
+            <HeatmapView Map="heat" Today="_today" />
+            <div class="kpi-row" style="margin-top: 12px">
+                <div class="stat"><div class="stat-label">Trainings</div><div class="stat-value">@heat.Total</div></div>
+                <div class="stat"><div class="stat-label">Ø pro Woche</div><div class="stat-value">@Format.Decimal(heat.AveragePerWeek, "0.#")</div></div>
+            </div>
         </section>
     }
 </div>
 
 @code {
+    [SupplyParameterFromQuery(Name = "tab")] public string? TabQuery { get; set; }
     [SupplyParameterFromQuery(Name = "exercise")] public Guid? ExerciseId { get; set; }
-    [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
 
-    private bool VolumeTab => Tab == "volume";
+    private string Tab => TabQuery is "volume" or "gesamt" ? TabQuery : "uebungen";
     private IReadOnlyList<Workout>? _workouts;
     private IReadOnlyList<Exercise> _exercises = [];
-    private List<Exercise> _trained = [];
-    private Exercise? _selected;
-    private PersonalRecords? _records;
-    private StagnationResult? _stagnation;
-    private IReadOnlyList<OneRepMaxPoint> _history = [];
-    private IReadOnlyList<ExerciseSession> _sessions = [];
+    private IReadOnlyList<BodyMeasurement> _measurements = [];
+    private TimeRange _range = TimeRange.Months3;
+    private DateOnly _today;
     private int _weekOffset;
+    private bool _relative;
 
-    private DateOnly SelectedWeek => DateHelpers.StartOfWeek(Workouts.Today).AddDays(7 * _weekOffset);
+    private DateOnly SelectedWeek => DateHelpers.StartOfWeek(_today).AddDays(7 * _weekOffset);
 
-    private IReadOnlyList<WeeklyVolume> MuscleWeeks =>
-        VolumeAnalyzer.WeeklyVolumeByMuscleGroup(_workouts!, _exercises, SelectedWeek, 5);
+    private int RangeWeeks(int allDefault) => _range switch
+    {
+        TimeRange.Weeks4 => 4,
+        TimeRange.Months3 => 13,
+        TimeRange.Months6 => 26,
+        TimeRange.Year1 => 52,
+        _ => allDefault,
+    };
+
+    private int WeeksSinceFirst => _workouts!.Where(w => w.IsCompleted).Select(w => w.Date).DefaultIfEmpty(_today).Min() is var first
+        ? Math.Clamp((DateHelpers.StartOfWeek(_today).DayNumber - DateHelpers.StartOfWeek(first).DayNumber) / 7 + 1, 4, 104) : 12;
+    private int VolumeWeeks => RangeWeeks(WeeksSinceFirst);
+    private int HeatWeeks => RangeWeeks(WeeksSinceFirst);
 
     protected override async Task OnParametersSetAsync()
     {
+        if (ExerciseId is { } id)
+        {
+            Nav.NavigateTo($"progress/{id}", replace: true); // old links
+            return;
+        }
+        _today = Workouts.Today;
         _workouts ??= await Workouts.GetAllAsync();
         if (_exercises.Count == 0) _exercises = await ExerciseService.GetAllAsync(includeArchived: true);
-
-        // Exercises with completed sessions, most recently trained first.
-        var lastTrained = _workouts.Where(w => w.IsCompleted)
-            .SelectMany(w => w.Exercises.Select(e => (e.ExerciseId, w.StartedAt)))
-            .GroupBy(x => x.ExerciseId)
-            .ToDictionary(g => g.Key, g => g.Max(x => x.StartedAt));
-        _trained = _exercises.Where(e => lastTrained.ContainsKey(e.Id)).OrderByDescending(e => lastTrained[e.Id]).ToList();
-
-        _selected = _trained.FirstOrDefault(e => e.Id == ExerciseId) ?? _trained.FirstOrDefault();
-        if (_selected is null) return;
-        _history = ProgressionAnalyzer.EstimatedOneRepMaxHistory(_workouts, _selected.Id);
-        _sessions = Sessions.ForExercise(_workouts, _selected.Id);
-        _records = PersonalRecordAnalyzer.GetRecords(_workouts, _selected.Id);
-        _stagnation = StagnationDetector.Analyze(_workouts, _selected.Id);
+        _measurements = await Measurements.GetAllAsync();
     }
 
-    private string WeightOrBw(decimal kg) => kg == 0 ? "KG" : Format.Weight(kg, State.Unit);
+    private void SetRange(TimeRange r) => _range = r;
 
-    private void SelectExercise(ChangeEventArgs e) =>
-        Nav.NavigateTo(Nav.GetUriWithQueryParameter("exercise", e.Value?.ToString()), replace: true);
-
-    private void SetTab(bool volume) =>
-        Nav.NavigateTo(Nav.GetUriWithQueryParameter("tab", volume ? "volume" : null), replace: true);
+    private void SetTab(string? tab) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("tab", tab), replace: true);
 }
