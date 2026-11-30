@@ -21,10 +21,13 @@ public static class StagnationDetector
     /// Requires at least <paramref name="window"/> + 1 sessions with a load (bodyweight-only
     /// exercises logged at 0 kg are never flagged).
     /// </summary>
-    public static StagnationResult Analyze(IEnumerable<Workout> workouts, Guid exerciseId, int window = DefaultWindow)
+    public static StagnationResult Analyze(IEnumerable<Workout> workouts, Guid exerciseId, int window = DefaultWindow) =>
+        Analyze(Sessions.ForExercise(workouts, exerciseId), window);
+
+    public static StagnationResult Analyze(IReadOnlyList<ExerciseSession> sessions, int window = DefaultWindow)
     {
         if (window < 1) throw new ArgumentOutOfRangeException(nameof(window));
-        var values = Sessions.ForExercise(workouts, exerciseId)
+        var values = sessions
             .Select(s => s.BestEstimatedOneRepMax)
             .Where(v => v > 0)
             .ToList();
@@ -38,9 +41,9 @@ public static class StagnationDetector
     /// <summary>Ids of all exercises currently flagged as stagnant.</summary>
     public static IReadOnlyList<Guid> StagnantExercises(IEnumerable<Workout> workouts, int window = DefaultWindow)
     {
-        var list = workouts.ToList();
-        return list.SelectMany(w => w.Exercises).Select(e => e.ExerciseId).Distinct()
-            .Where(id => Analyze(list, id, window).IsStagnant)
+        return Sessions.ByExercise(workouts)
+            .Where(kv => Analyze(kv.Value, window).IsStagnant)
+            .Select(kv => kv.Key)
             .ToList();
     }
 }

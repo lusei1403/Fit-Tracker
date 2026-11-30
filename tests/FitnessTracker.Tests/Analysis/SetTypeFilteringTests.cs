@@ -85,4 +85,23 @@ public class SetTypeFilteringTests
         var weeks = VolumeAnalyzer.WeeklyVolumeByMuscleGroup([w], All, new DateOnly(2026, 11, 26), 1);
         Assert.Equal(500m, weeks[0].VolumeByMuscleGroup[MuscleGroup.Chest]);
     }
+
+    [Fact]
+    public void ByExercise_index_matches_ForExercise_for_every_exercise()
+    {
+        var ws = new List<Workout>
+        {
+            Workout(Day(2026, 3, 8), (Bench, [(100m, 5)]), (Squat, [(140m, 3)]), (Bench, [(60m, 10)])),
+            Workout(Day(2026, 3, 1), Bench, (90, 5)),
+            Workout(Day(2026, 3, 2), PullUp, (0, 8)).InProgress(),
+            BenchWithWarmup(),
+        };
+        var index = Sessions.ByExercise(ws);
+        foreach (var id in new[] { Bench.Id, Squat.Id, PullUp.Id })
+        {
+            var expected = Sessions.ForExercise(ws, id);
+            var actual = index.GetValueOrDefault(id) ?? [];
+            Assert.Equal(expected.Select(x => (x.WorkoutId, x.Sets.Count, x.Volume)), actual.Select(x => (x.WorkoutId, x.Sets.Count, x.Volume)));
+        }
+    }
 }

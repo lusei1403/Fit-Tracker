@@ -17,11 +17,15 @@ public static class ProgressionAnalyzer
     /// Records are judged against the whole history, so the range never invents a record.
     /// </summary>
     public static IReadOnlyList<MetricValue> MetricHistory(
-        IEnumerable<Workout> workouts, Guid exerciseId, ExerciseMetric metric, DateOnly? from)
+        IEnumerable<Workout> workouts, Guid exerciseId, ExerciseMetric metric, DateOnly? from) =>
+        MetricHistory(Sessions.ForExercise(workouts, exerciseId), metric, from);
+
+    /// <summary>Same as above, from already-built sessions (see <see cref="Sessions.ByExercise"/>).</summary>
+    public static IReadOnlyList<MetricValue> MetricHistory(IReadOnlyList<ExerciseSession> sessions, ExerciseMetric metric, DateOnly? from)
     {
         var result = new List<MetricValue>();
         decimal? best = null;
-        foreach (var session in Sessions.ForExercise(workouts, exerciseId))
+        foreach (var session in sessions)
         {
             var value = MetricHistoryExtensions.ValueOf(session, metric);
             var isRecord = best is { } b && value > b;

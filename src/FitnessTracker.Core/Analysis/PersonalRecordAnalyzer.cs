@@ -45,16 +45,14 @@ public static class PersonalRecordAnalyzer
     /// </summary>
     public static IReadOnlyList<PersonalRecordEvent> GetRecordEvents(IEnumerable<Workout> workouts)
     {
-        var completed = workouts.Where(w => w.IsCompleted).ToList();
-        var exerciseIds = completed.SelectMany(w => w.Exercises).Select(e => e.ExerciseId).Distinct();
         var events = new List<PersonalRecordEvent>();
 
-        foreach (var exerciseId in exerciseIds)
+        foreach (var (exerciseId, sessions) in Sessions.ByExercise(workouts))
         {
             decimal? bestWeight = null, best1Rm = null;
             int? bestReps = null;
 
-            foreach (var session in Sessions.ForExercise(completed, exerciseId))
+            foreach (var session in sessions)
             {
                 var records = session.Sets.Select(s => new SetRecord(s.WeightKg, s.Reps, session.Date, session.WorkoutId)).ToList();
                 var heaviest = records.OrderByDescending(s => s.WeightKg).ThenByDescending(s => s.Reps).First();

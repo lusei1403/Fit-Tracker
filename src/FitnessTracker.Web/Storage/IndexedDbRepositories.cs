@@ -6,7 +6,7 @@ namespace FitnessTracker.Web.Storage;
 
 public sealed class IndexedDbExerciseRepository(IJSRuntime js) : IExerciseRepository
 {
-    private readonly IndexedDbStore<Exercise> _store = new(js, "exercises", e => e.Id);
+    private readonly IndexedDbStore<Exercise> _store = new(js, "exercises", e => e.Id, ModelCloning.Clone);
 
     public Task<IReadOnlyList<Exercise>> GetAllAsync() => _store.GetAllAsync();
     public Task<Exercise?> GetAsync(Guid id) => _store.GetAsync(id);
@@ -17,7 +17,7 @@ public sealed class IndexedDbExerciseRepository(IJSRuntime js) : IExerciseReposi
 
 public sealed class IndexedDbWorkoutRepository(IJSRuntime js) : IWorkoutRepository
 {
-    private readonly IndexedDbStore<Workout> _store = new(js, "workouts", w => w.Id);
+    private readonly IndexedDbStore<Workout> _store = new(js, "workouts", w => w.Id, ModelCloning.Clone);
 
     public Task<IReadOnlyList<Workout>> GetAllAsync() => _store.GetAllAsync();
     public Task<Workout?> GetAsync(Guid id) => _store.GetAsync(id);
@@ -28,7 +28,7 @@ public sealed class IndexedDbWorkoutRepository(IJSRuntime js) : IWorkoutReposito
 
 public sealed class IndexedDbTemplateRepository(IJSRuntime js) : ITemplateRepository
 {
-    private readonly IndexedDbStore<WorkoutTemplate> _store = new(js, "templates", t => t.Id);
+    private readonly IndexedDbStore<WorkoutTemplate> _store = new(js, "templates", t => t.Id, ModelCloning.Clone);
 
     public Task<IReadOnlyList<WorkoutTemplate>> GetAllAsync() => _store.GetAllAsync();
     public Task<WorkoutTemplate?> GetAsync(Guid id) => _store.GetAsync(id);
@@ -39,7 +39,7 @@ public sealed class IndexedDbTemplateRepository(IJSRuntime js) : ITemplateReposi
 
 public sealed class IndexedDbGoalRepository(IJSRuntime js) : IGoalRepository
 {
-    private readonly IndexedDbStore<Goal> _store = new(js, "goals", g => g.Id);
+    private readonly IndexedDbStore<Goal> _store = new(js, "goals", g => g.Id, ModelCloning.Clone);
 
     public Task<IReadOnlyList<Goal>> GetAllAsync() => _store.GetAllAsync();
     public Task<Goal?> GetAsync(Guid id) => _store.GetAsync(id);
@@ -50,7 +50,7 @@ public sealed class IndexedDbGoalRepository(IJSRuntime js) : IGoalRepository
 
 public sealed class IndexedDbMeasurementRepository(IJSRuntime js) : IMeasurementRepository
 {
-    private readonly IndexedDbStore<BodyMeasurement> _store = new(js, "measurements", m => m.Id);
+    private readonly IndexedDbStore<BodyMeasurement> _store = new(js, "measurements", m => m.Id, ModelCloning.Clone);
 
     public Task<IReadOnlyList<BodyMeasurement>> GetAllAsync() => _store.GetAllAsync();
     public Task<BodyMeasurement?> GetAsync(Guid id) => _store.GetAsync(id);
@@ -63,7 +63,7 @@ public sealed class IndexedDbSettingsRepository(IJSRuntime js) : ISettingsReposi
 {
     // Single record under a fixed key.
     private static readonly Guid Key = Guid.Parse("00000000-0000-0000-0000-00000000a001");
-    private readonly IndexedDbStore<AppSettings> _store = new(js, "settings", _ => Key);
+    private readonly IndexedDbStore<AppSettings> _store = new(js, "settings", _ => Key, ModelCloning.Clone);
 
     public async Task<AppSettings> GetAsync() => await _store.GetAsync(Key) ?? new AppSettings();
     public Task SaveAsync(AppSettings settings) => _store.SaveAsync(settings);

@@ -196,8 +196,11 @@
         var allGoals = await GoalSvc.GetWithStatusAsync();
         _weeklyTarget = allGoals.FirstOrDefault(g => g.Goal.Type == GoalType.WorkoutsPerWeek) is { } wg ? (int)wg.Goal.TargetValue : null;
         _goals = allGoals.Where(g => g.Goal.Type != GoalType.WorkoutsPerWeek && !g.Status.Reached).Take(2).ToList();
-        var prev = new DateOnly(_today.Year, _today.Month, 1).AddMonths(-1);
-        _lastMonth = MonthlyReview.For(workouts, exercises, prev.Year, prev.Month);
+        if (_today.Day <= 7)
+        {
+            var prev = new DateOnly(_today.Year, _today.Month, 1).AddMonths(-1);
+            _lastMonth = MonthlyReview.For(workouts, exercises, prev.Year, prev.Month);
+        }
         _workouts = workouts;
     }
 

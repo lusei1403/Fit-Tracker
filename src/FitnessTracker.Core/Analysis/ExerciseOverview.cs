@@ -17,10 +17,12 @@ public static class ExerciseOverview
         IReadOnlyList<Workout> workouts, IEnumerable<Exercise> exercises, TimeRange range, DateOnly today)
     {
         var from = TimeRanges.From(range, today);
+        var index = Sessions.ByExercise(workouts);
         var cards = new List<ExerciseCard>();
         foreach (var ex in exercises)
         {
-            var points = ProgressionAnalyzer.MetricHistory(workouts, ex.Id, ExerciseMetric.EstimatedOneRepMax, from);
+            if (!index.TryGetValue(ex.Id, out var sessions)) continue;
+            var points = ProgressionAnalyzer.MetricHistory(sessions, ExerciseMetric.EstimatedOneRepMax, from);
             if (points.Count == 0) continue;
             var first = points[0].Value;
             var last = points[^1].Value;
@@ -29,7 +31,7 @@ public static class ExerciseOverview
                 ex, points[^1].Date, last,
                 points.TakeLast(SparklineLength).Select(p => p.Value).ToList(),
                 change,
-                StagnationDetector.Analyze(workouts, ex.Id).IsStagnant));
+                StagnationDetector.Analyze(sessions).IsStagnant));
         }
         return cards.OrderByDescending(c => c.LastTrained).ThenBy(c => c.Exercise.Name).ToList();
     }

@@ -5,21 +5,21 @@ using Microsoft.JSInterop;
 namespace FitnessTracker.Web.Storage;
 
 /// <summary>
-/// Write-through cache over one IndexedDB object store. The store is read once on first access;
-/// afterwards reads are served from memory (as fresh copies, so callers can mutate freely)
-/// and every write goes straight to IndexedDB.
+/// Write-through cache over one IndexedDB object store. The store is read and parsed once on
+/// first access; afterwards reads are served from memory as cheap deep copies (callers may
+/// mutate them freely) and every write goes straight to IndexedDB.
 /// </summary>
-public sealed class IndexedDbStore<T>(IJSRuntime js, string storeName, Func<T, Guid> keyOf) : IAsyncDisposable
+public sealed class IndexedDbStore<T>(IJSRuntime js, string storeName, Func<T, Guid> keyOf, Func<T, T> clone) : IAsyncDisposable
     where T : class
 {
     private readonly SemaphoreSlim _lock = new(1, 1);
     private IJSObjectReference? _module;
-    private Dictionary<Guid, string>? _cache;
+    private Dictionary<Guid, T>? _cache;
 
     private async Task<IJSObjectReference> ModuleAsync() =>
         _module ??= await js.InvokeAsync<IJSObjectReference>("import", "./js/idb.js");
 
-    private async Task<Dictionary<Guid, string>> CacheAsync()
+    private async Task<Dictionary<Guid, T>> CacheAsync()
     {
         if (_cache is not null) return _cache;
         await _lock.WaitAsync();
@@ -30,7 +30,7 @@ public sealed class IndexedDbStore<T>(IJSRuntime js, string storeName, Func<T, G
             var rows = await module.InvokeAsync<string[][]>("getAll", storeName);
             _cache = rows
                 .Where(r => Guid.TryParse(r[0], out _))
-                .ToDictionary(r => Guid.Parse(r[0]), r => r[1]);
+                .ToDictionary(r => Guid.Parse(r[0]), r => Deserialize(r[1]));
             return _cache;
         }
         finally
@@ -42,10 +42,10 @@ public sealed class IndexedDbStore<T>(IJSRuntime js, string storeName, Func<T, G
     private static T Deserialize(string json) => JsonSerializer.Deserialize<T>(json, JsonDefaults.Options)!;
     private static string Serialize(T item) => JsonSerializer.Serialize(item, JsonDefaults.Options);
 
-    public async Task<IReadOnlyList<T>> GetAllAsync() => (await CacheAsync()).Values.Select(Deserialize).ToList();
+    public async Task<IReadOnlyList<T>> GetAllAsync() => (await CacheAsync()).Values.Select(clone).ToList();
 
     public async Task<T?> GetAsync(Guid id) =>
-        (await CacheAsync()).TryGetValue(id, out var json) ? Deserialize(json) : null;
+        (await CacheAsync()).TryGetValue(id, out var item) ? clone(item) : null;
 
     public async Task SaveAsync(T item)
     {
@@ -53,7 +53,7 @@ public sealed class IndexedDbStore<T>(IJSRuntime js, string storeName, Func<T, G
         var key = keyOf(item);
         var json = Serialize(item);
         await (await ModuleAsync()).InvokeVoidAsync("put", storeName, key.ToString(), json);
-        cache[key] = json;
+        cache[key] = clone(item);
     }
 
     public async Task DeleteAsync(Guid id)
@@ -65,9 +65,9 @@ public sealed class IndexedDbStore<T>(IJSRuntime js, string storeName, Func<T, G
 
     public async Task ReplaceAllAsync(IEnumerable<T> items)
     {
-        var entries = items.ToDictionary(keyOf, Serialize);
+        var entries = items.ToDictionary(keyOf, clone);
         await (await ModuleAsync()).InvokeVoidAsync(
-            "replaceAll", storeName, entries.Select(kv => new[] { kv.Key.ToString(), kv.Value }).ToArray());
+            "replaceAll", storeName, entries.Select(kv => new[] { kv.Key.ToString(), Serialize(kv.Value) }).ToArray());
         _cache = entries;
     }
 
