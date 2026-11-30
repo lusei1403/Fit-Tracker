@@ -102,6 +102,33 @@
                 </section>
             }
 
+            <a class="card recovery-card" href="erholung">
+                <div class="card-head"><h2>Erholung</h2><span class="small" style="color: var(--accent-text)">Details</span></div>
+                <div class="recovery-card-body">
+                    <BodyMap States="_recovery" Compact="true" />
+                    <div class="recovery-summary">
+                        @{ var ready = _recovery.Where(r => r.Status == RecoveryStatus.Recovered && r.LastTrained is not null).ToList(); var tired = _recovery.Where(r => r.Status != RecoveryStatus.Recovered).OrderBy(r => r.Percent).ToList(); }
+                        @if (tired.Count == 0)
+                        {
+                            <p><strong>Alles erholt.</strong></p><p class="muted small">Du kannst jede Muskelgruppe trainieren.</p>
+                        }
+                        else
+                        {
+                            <p class="eyebrow">Braucht noch Zeit</p>
+                            @foreach (var rt in tired.Take(3))
+                            {
+                                <p class="small"><span class="swatch @(rt.Status == RecoveryStatus.Partial ? "partial" : "fatigued") bm-dot"></span><strong>@Format.Enum(rt.Muscle)</strong> @rt.Percent % · @Recovery.ReadyText(rt)</p>
+                            }
+                            @if (ready.Count > 0)
+                            {
+                                <p class="eyebrow" style="margin-top: 6px">Bereit</p>
+                                <p class="small">@string.Join(", ", ready.Take(4).Select(r => Format.Enum(r.Muscle)))</p>
+                            }
+                        }
+                    </div>
+                </div>
+            </a>
+
             <MuscleOverviewCard Loads="_muscles" />
 
             @if (NeedsBackup)
@@ -173,6 +200,7 @@
     private List<PersonalRecordEvent> _prs = [];
     private IReadOnlyList<Guid> _stagnant = [];
     private IReadOnlyList<RegionLoad> _muscles = [];
+    private IReadOnlyList<MuscleRecoveryState> _recovery = [];
     private List<GoalWithStatus> _goals = [];
     private MonthSummary? _lastMonth;
     private DateOnly _today;
@@ -193,6 +221,7 @@
         _prs = PersonalRecordAnalyzer.GetRecordEvents(workouts).Take(5).ToList();
         _stagnant = StagnationDetector.StagnantExercises(workouts);
         _muscles = MuscleOverview.ForWeek(workouts, exercises, _today);
+        _recovery = MuscleRecovery.Compute(workouts, exercises, DateTime.Now);
         var allGoals = await GoalSvc.GetWithStatusAsync();
         _weeklyTarget = allGoals.FirstOrDefault(g => g.Goal.Type == GoalType.WorkoutsPerWeek) is { } wg ? (int)wg.Goal.TargetValue : null;
         _goals = allGoals.Where(g => g.Goal.Type != GoalType.WorkoutsPerWeek && !g.Status.Reached).Take(2).ToList();

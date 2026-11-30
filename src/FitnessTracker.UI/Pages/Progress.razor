@@ -24,7 +24,17 @@
     else if (Tab == "uebungen")
     {
         var cards = ExerciseOverview.Build(_workouts, _exercises, _range, _today);
+        var stats = PeriodSummary.For(_workouts, _range, _today);
         <div class="tab-pane" @key="@($"u-{_range}")">
+        <section class="card">
+            <div class="card-head"><h2>Überblick</h2><span class="muted small">@(stats.Previous is null ? "gesamt" : "vs. Zeitraum davor")</span></div>
+            <div class="kpi-grid">
+                <div class="stat"><div class="stat-label">Trainings</div><div class="stat-value">@stats.Workouts</div>@Delta(stats.Workouts, stats.Previous?.Workouts)</div>
+                <div class="stat"><div class="stat-label">Volumen</div><div class="stat-value">@Format.Decimal(UnitConverter.FromKg(stats.VolumeKg, State.Unit) / 1000m)<span class="stat-unit">@(State.Unit == WeightUnit.Kg ? "t" : "k lb")</span></div>@Delta(stats.VolumeKg, stats.Previous?.VolumeKg)</div>
+                <div class="stat"><div class="stat-label">Rekorde</div><div class="stat-value">@stats.Records</div>@Delta(stats.Records, stats.Previous?.Records)</div>
+                <div class="stat"><div class="stat-label">Ø Dauer</div><div class="stat-value">@((int)stats.AverageDuration.TotalMinutes)<span class="stat-unit">min</span></div>@Delta((decimal)stats.AverageDuration.TotalMinutes, (decimal?)stats.Previous?.AverageDuration.TotalMinutes)</div>
+            </div>
+        </section>
         @if (cards.Count == 0)
         {
             <div class="card empty">Keine Trainings in diesem Zeitraum.</div>
@@ -63,6 +73,11 @@
                 <button class="icon-btn" aria-label="Nächste Woche" disabled="@(_weekOffset >= 0)" @onclick="() => _weekOffset++"><Icon Name="chevron-right" /></button>
             </div>
             <MuscleVolumeChart Weeks="VolumeAnalyzer.WeeklyVolumeByMuscleGroup(_workouts, _exercises, SelectedWeek, 5)" WeekLabel="@(_weekOffset == 0 ? "Diese Woche" : "Gewählte Woche")" />
+        </section>
+
+        <section class="card">
+            <div class="card-head"><h2>Verteilung</h2><span class="muted small">Sätze je Muskelgruppe</span></div>
+            <RegionDonut Shares="PeriodSummary.RegionShares(_workouts, _exercises, _range, _today)" />
         </section>
 
         <section class="card">
@@ -162,6 +177,16 @@
     }
 
     private void SetRange(TimeRange r) => _range = r;
+
+    private RenderFragment Delta(decimal current, decimal? previous) => __builder =>
+    {
+        if (previous is not { } p) return;
+        if (p == 0 && current == 0) { <span class="kpi-delta flat">± 0 %</span> return; }
+        if (p == 0) { <span class="kpi-delta up">neu</span> return; }
+        var pct = (current - p) / p * 100m;
+        var cls = Math.Abs(pct) < 1 ? "flat" : pct > 0 ? "up" : "down";
+        <span class="kpi-delta @cls">@(pct > 0 ? "▲ +" : pct < 0 ? "▼ " : "")@Format.Decimal(pct, "0") %</span>
+    };
 
     private void SetTab(string? tab) =>
         Nav.NavigateTo(Nav.GetUriWithQueryParameter("tab", tab), replace: true);

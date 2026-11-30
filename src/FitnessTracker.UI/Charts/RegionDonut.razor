@@ -1,0 +1,45 @@
+@using ApexCharts
+@using Format = FitnessTracker.UI.Services.Format
+@inject AppState State
+
+@* Share of working sets per body region. Colours follow the region (fixed slot), never its rank. *@
+@if (Shares.Count == 0)
+{
+    <p class="empty">Keine Sätze in diesem Zeitraum.</p>
+}
+else
+{
+    <div class="donut-wrap">
+        <div class="donut-chart">
+            <ApexChart @key="@($"{State.IsDark}-{string.Join(",", Shares.Select(s => s.Region))}")" TItem="RegionShare" Options="_options" Height="200">
+                <ApexPointSeries TItem="RegionShare" Items="Shares" Name="Anteil" SeriesType="SeriesType.Donut"
+                                 XValue="s => Format.Enum(s.Region)" YValue="s => s.Percent" />
+            </ApexChart>
+        </div>
+        <ul class="donut-legend">
+            @foreach (var s in Shares)
+            {
+                <li><span class="swatch" style="background: @ColorOf(s.Region)"></span><span class="donut-name">@Format.Enum(s.Region)</span><strong>@Format.Decimal(s.Percent, "0") %</strong></li>
+            }
+        </ul>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<RegionShare> Shares { get; set; } = [];
+
+    // Validated categorical slots 1–6 (light / dark), assigned to regions in a fixed order.
+    private static readonly string[] Light = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"];
+    private static readonly string[] Dark = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23"];
+
+    private string ColorOf(BodyRegion r) => (State.IsDark ? Dark : Light)[(int)r];
+
+    private ApexChartOptions<RegionShare> _options = new();
+
+    protected override void OnParametersSet()
+    {
+        _options = ChartStyle.Base<RegionShare>(State.IsDark, Shares.Select(s => ColorOf(s.Region)).ToArray());
+        _options.Stroke = new Stroke { Width = 2, Colors = [ChartStyle.Surface(State.IsDark)] };
+        _options.PlotOptions = new PlotOptions { Pie = new PlotOptionsPie { Donut = new PlotOptionsDonut { Size = "68%" } } };
+    }
+}

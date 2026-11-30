@@ -5,7 +5,7 @@
 @* One body metric over time (single series, so no legend). *@
 <div class="chart-box">
     <ApexChart @key="@($"{State.IsDark}-{Unit}")" TItem="MetricPoint" Options="_options" Height="220" XAxisType="XAxisType.Datetime">
-        <ApexPointSeries TItem="MetricPoint" Items="Points" Name="@Unit" SeriesType="SeriesType.Line"
+        <ApexPointSeries TItem="MetricPoint" Items="Points" Name="@Unit" SeriesType="SeriesType.Area"
                          XValue="p => p.Date.ToDateTime(TimeOnly.MinValue)" YValue="p => p.Value" />
     </ApexChart>
 </div>
@@ -25,5 +25,6 @@
         _options.Xaxis = new XAxis { Type = XAxisType.Datetime, Labels = new XAxisLabels { DatetimeUTC = false, Format = "dd.MM." } };
         _options.Yaxis = [new YAxis { DecimalsInFloat = 1, Title = new AxisTitle { Text = Unit } }];
         _options.Tooltip!.X = new TooltipX { Format = "dd.MM.yyyy" };
+        _options.Fill = new Fill { Type = FillType.Gradient, Gradient = new FillGradient { ShadeIntensity = 0, OpacityFrom = 0.35, OpacityTo = 0.02, Stops = [0, 95] } };
     }
 }

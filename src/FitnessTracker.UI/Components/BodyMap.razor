@@ -1,0 +1,71 @@
+@* Stylised front/back body figure; each muscle group is coloured by its recovery state and is tappable.
+   Original simplified artwork (geometric shapes), not traced from any anatomy chart. *@
+<div class="bodymap @(Compact ? "compact" : "")">
+    <figure class="bodymap-figure">
+        <svg viewBox="0 0 120 258" role="group" aria-label="Körper von vorne">
+            <ellipse class="bm-neutral" cx="60" cy="21" rx="12" ry="14" />
+            <path class="bm-neutral" d="M54,33 L66,33 L67,43 L53,43 Z" />
+            <path class="bm-neutral bm-base" d="M40,43 C31,45 27,53 28,62 L34,98 C36,110 40,119 43,127 L77,127 C80,119 84,110 86,98 L92,62 C93,53 89,45 80,43 Z" />
+            <path class="bm-neutral bm-base" d="M43,127 C39,146 40,172 46,190 L58,190 L60,132 L62,190 L74,190 C80,172 81,146 77,127 Z" />
+
+            @Part(MuscleGroup.Shoulders, @<g><ellipse cx="34" cy="55" rx="9.5" ry="11.5" transform="rotate(22 34 55)" /><ellipse cx="86" cy="55" rx="9.5" ry="11.5" transform="rotate(-22 86 55)" /></g>)
+            @Part(MuscleGroup.Chest, @<g><path d="M59,46 L44,48 C38,52 36,61 40,68 C45,73 54,73 59,70 Z" /><path d="M61,46 L76,48 C82,52 84,61 80,68 C75,73 66,73 61,70 Z" /></g>)
+            @Part(MuscleGroup.Core, @<g><rect x="48" y="74" width="24" height="40" rx="7" /><path d="M44,74 C40,86 41,101 46,114 L47,114 L47,75 Z" /><path d="M76,74 C80,86 79,101 74,114 L73,114 L73,75 Z" /></g>)
+            @Part(MuscleGroup.Biceps, @<g><ellipse cx="28" cy="82" rx="6.5" ry="13" transform="rotate(10 28 82)" /><ellipse cx="92" cy="82" rx="6.5" ry="13" transform="rotate(-10 92 82)" /></g>)
+            <g class="bm-neutral"><ellipse cx="23" cy="110" rx="5.5" ry="14" transform="rotate(8 23 110)" /><ellipse cx="97" cy="110" rx="5.5" ry="14" transform="rotate(-8 97 110)" /><circle cx="20" cy="129" r="5" /><circle cx="100" cy="129" r="5" /><path d="M46,115 L74,115 L76,126 L44,126 Z" /></g>
+            @Part(MuscleGroup.Quadriceps, @<g><path d="M45,127 C40,145 41,170 47,186 L58,186 C60,170 60,145 59,128 Z" /><path d="M75,127 C80,145 79,170 73,186 L62,186 C60,170 60,145 61,128 Z" /></g>)
+            <g class="bm-neutral"><ellipse cx="52.5" cy="192" rx="6" ry="5" /><ellipse cx="67.5" cy="192" rx="6" ry="5" /><ellipse cx="52" cy="250" rx="7" ry="4" /><ellipse cx="68" cy="250" rx="7" ry="4" /></g>
+            @Part(MuscleGroup.Calves, @<g><path d="M46,198 C44,212 46,230 50,244 L56,244 C58,230 58,212 57,198 Z" /><path d="M74,198 C76,212 74,230 70,244 L64,244 C62,230 62,212 63,198 Z" /></g>)
+        </svg>
+        <figcaption>Vorne</figcaption>
+    </figure>
+    <figure class="bodymap-figure">
+        <svg viewBox="0 0 120 258" role="group" aria-label="Körper von hinten">
+            <ellipse class="bm-neutral" cx="60" cy="21" rx="12" ry="14" />
+            <path class="bm-neutral" d="M54,33 L66,33 L67,40 L53,40 Z" />
+            <path class="bm-neutral bm-base" d="M40,43 C31,45 27,53 28,62 L34,98 C36,110 40,119 43,127 L77,127 C80,119 84,110 86,98 L92,62 C93,53 89,45 80,43 Z" />
+            <path class="bm-neutral bm-base" d="M43,127 C39,146 40,172 46,190 L58,190 L60,132 L62,190 L74,190 C80,172 81,146 77,127 Z" />
+
+            @Part(MuscleGroup.Back, @<g><path d="M52,39 L68,39 L82,48 L60,63 L38,48 Z" /><path d="M42,51 C37,63 40,80 50,96 L58,96 L58,64 Z" /><path d="M78,51 C83,63 80,80 70,96 L62,96 L62,64 Z" /><rect x="50" y="98" width="20" height="16" rx="5" /></g>)
+            @Part(MuscleGroup.Shoulders, @<g><ellipse cx="34" cy="55" rx="9.5" ry="11.5" transform="rotate(22 34 55)" /><ellipse cx="86" cy="55" rx="9.5" ry="11.5" transform="rotate(-22 86 55)" /></g>)
+            @Part(MuscleGroup.Triceps, @<g><ellipse cx="28" cy="82" rx="6.5" ry="13" transform="rotate(10 28 82)" /><ellipse cx="92" cy="82" rx="6.5" ry="13" transform="rotate(-10 92 82)" /></g>)
+            <g class="bm-neutral"><ellipse cx="23" cy="110" rx="5.5" ry="14" transform="rotate(8 23 110)" /><ellipse cx="97" cy="110" rx="5.5" ry="14" transform="rotate(-8 97 110)" /><circle cx="20" cy="129" r="5" /><circle cx="100" cy="129" r="5" /></g>
+            @Part(MuscleGroup.Glutes, @<g><ellipse cx="51" cy="125" rx="10" ry="10.5" /><ellipse cx="69" cy="125" rx="10" ry="10.5" /></g>)
+            @Part(MuscleGroup.Hamstrings, @<g><path d="M44,137 C41,153 43,172 47,186 L58,186 C59,170 59,151 58,137 Z" /><path d="M76,137 C79,153 77,172 73,186 L62,186 C61,170 61,151 62,137 Z" /></g>)
+            <g class="bm-neutral"><ellipse cx="52.5" cy="192" rx="6" ry="5" /><ellipse cx="67.5" cy="192" rx="6" ry="5" /><ellipse cx="52" cy="250" rx="7" ry="4" /><ellipse cx="68" cy="250" rx="7" ry="4" /></g>
+            @Part(MuscleGroup.Calves, @<g><path d="M45,198 C41,210 43,227 49,244 L56,244 C59,227 59,210 57,198 Z" /><path d="M75,198 C79,210 77,227 71,244 L64,244 C61,227 61,210 63,198 Z" /></g>)
+        </svg>
+        <figcaption>Hinten</figcaption>
+    </figure>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<MuscleRecoveryState> States { get; set; } = [];
+    [Parameter] public bool Compact { get; set; }
+    [Parameter] public MuscleGroup? Selected { get; set; }
+    [Parameter] public EventCallback<MuscleGroup> OnSelect { get; set; }
+
+    private MuscleRecoveryState? StateOf(MuscleGroup m) => States.FirstOrDefault(s => s.Muscle == m);
+
+    public static string StatusClass(RecoveryStatus s) => s switch
+    {
+        RecoveryStatus.Recovered => "bm-recovered",
+        RecoveryStatus.Partial => "bm-partial",
+        _ => "bm-fatigued",
+    };
+
+    private Task KeyAsync(KeyboardEventArgs e, MuscleGroup m) =>
+        e.Key is "Enter" or " " ? OnSelect.InvokeAsync(m) : Task.CompletedTask;
+
+    private RenderFragment Part(MuscleGroup m, RenderFragment shapes) => __builder =>
+    {
+        var st = StateOf(m);
+        var cls = st is null ? "bm-neutral" : StatusClass(st.Status);
+        var label = st is null ? Format.Enum(m) : $"{Format.Enum(m)}: {st.Percent} % erholt";
+        <g class="bm-part @cls @(Selected == m ? "selected" : "")" role="button" tabindex="@(Compact ? "-1" : "0")" aria-label="@label"
+           @onclick="() => OnSelect.InvokeAsync(m)" @onkeydown="e => KeyAsync(e, m)">
+            <title>@label</title>
+            @shapes
+        </g>
+    };
+}

@@ -1,0 +1,84 @@
+@page "/erholung"
+@implements IDisposable
+@inject WorkoutService Workouts
+@inject ExerciseService ExerciseService
+
+<PageTitle>Erholung</PageTitle>
+<div class="page">
+    <PageHeader Title="Erholung" BackHref="" Subtitle="Wie bereit deine Muskeln sind" />
+
+    @if (_states is null)
+    {
+        <div class="spinner"></div>
+    }
+    else
+    {
+        <section class="card">
+            <BodyMap States="_states" Selected="_selected" OnSelect="Select" />
+            <div class="bm-legend" style="margin-top: 8px">
+                <span class="legend-item"><span class="swatch recovered"></span>Erholt (≥ 90 %)</span>
+                <span class="legend-item"><span class="swatch partial"></span>Teilweise</span>
+                <span class="legend-item"><span class="swatch fatigued"></span>Ermüdet (&lt; 50 %)</span>
+            </div>
+            @if (_selected is { } sel && _states.FirstOrDefault(s => s.Muscle == sel) is { } st)
+            {
+                <p class="center" style="margin-top: 10px"><strong>@Format.Enum(sel): @st.Percent %</strong> · @ReadyText(st)</p>
+            }
+        </section>
+
+        <section class="card">
+            <div class="card-head"><h2>Muskelgruppen</h2><span class="muted small">am wenigsten erholt zuerst</span></div>
+            @foreach (var s in _states.OrderBy(s => s.Percent).ThenBy(s => Format.Enum(s.Muscle)))
+            {
+                <button class="recovery-row @(s.Muscle == _selected ? "selected" : "")" @onclick="() => Select(s.Muscle)">
+                    <span class="recovery-name">@Format.Enum(s.Muscle)</span>
+                    <span class="recovery-pct">@s.Percent<span class="stat-unit">%</span></span>
+                    <span class="recovery-bar"><div class="@BodyMap.StatusClass(s.Status)" style="width: @s.Percent%"></div></span>
+                    <span class="recovery-sub">@ReadyText(s)@(s.LastTrained is { } l ? $" · zuletzt {Ago(l)}" : "")</span>
+                </button>
+            }
+        </section>
+
+        <details class="card">
+            <summary>Wie wird das berechnet?</summary>
+            <p class="muted small" style="margin-top: 8px">
+                Jeder abgehakte Arbeitssatz ermüdet die trainierte Muskelgruppe – 6 Sätze bedeuten volle Ermüdung,
+                sehr harte Sätze (RPE ab 9) zählen etwas mehr. Große Muskeln (Brust, Rücken, Beine, Gesäß) erholen sich
+                in etwa 72 Stunden, kleinere in etwa 48 Stunden. Ganzkörperübungen zählen für jede Gruppe zur Hälfte.
+                Das ist ein einfacher Richtwert – hör auch auf deinen Körper.
+            </p>
+        </details>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<MuscleRecoveryState>? _states;
+    private MuscleGroup? _selected;
+    private Timer? _refresh;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        _refresh = new Timer(_ => InvokeAsync(async () => { await LoadAsync(); StateHasChanged(); }), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+    }
+
+    private async Task LoadAsync() =>
+        _states = MuscleRecovery.Compute(await Workouts.GetAllAsync(), await ExerciseService.GetAllAsync(includeArchived: true), DateTime.Now);
+
+    private void Select(MuscleGroup m) => _selected = _selected == m ? null : m;
+
+    public static string ReadyText(MuscleRecoveryState s)
+    {
+        if (s.ReadyAt is not { } r) return s.LastTrained is null ? "frisch" : "bereit";
+        var h = (int)Math.Ceiling((r - DateTime.Now).TotalHours);
+        return h <= 1 ? "bereit in unter 1 h" : h < 24 ? $"bereit in {h} h" : $"bereit {r.ToString("ddd HH:mm", CultureInfo.GetCultureInfo("de-DE"))} Uhr";
+    }
+
+    private static string Ago(DateTime t)
+    {
+        var h = (DateTime.Now - t).TotalHours;
+        return h < 1 ? "gerade eben" : h < 24 ? $"vor {(int)h} h" : $"vor {(int)(h / 24)} T.";
+    }
+
+    public void Dispose() => _refresh?.Dispose();
+}

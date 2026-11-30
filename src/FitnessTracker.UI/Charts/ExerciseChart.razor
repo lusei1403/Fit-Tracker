@@ -11,7 +11,7 @@
 </div>
 <div class="chart-box">
     <ApexChart @key="_key" TItem="Pt" Options="_options" Height="260" XAxisType="XAxisType.Datetime">
-        <ApexPointSeries TItem="Pt" Items="_main" Name="@MainName" SeriesType="SeriesType.Line" XValue="p => p.X" YValue="p => p.Y"
+        <ApexPointSeries TItem="Pt" Items="_main" Name="@MainName" SeriesType="@(ComparePoints is { Count: > 0 } ? SeriesType.Line : SeriesType.Area)" XValue="p => p.X" YValue="p => p.Y"
                          Stroke="@(new SeriesStroke { Width = 2, Color = MainColor })" />
         @if (_records.Count > 0)
         {
@@ -73,5 +73,7 @@
         _options.Yaxis = [new YAxis { DecimalsInFloat = IsWeight ? 1 : 0, Title = new AxisTitle { Text = Unit } }];
         _options.Tooltip!.X = new TooltipX { Format = "dd.MM.yyyy" };
         _options.Tooltip.Shared = false;
+        // Soft area under the main line (only the area series uses the fill).
+        _options.Fill = new Fill { Type = FillType.Gradient, Gradient = new FillGradient { ShadeIntensity = 0, OpacityFrom = 0.35, OpacityTo = 0.02, Stops = [0, 95] } };
     }
 }

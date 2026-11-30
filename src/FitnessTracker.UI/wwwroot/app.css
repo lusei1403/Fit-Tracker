@@ -489,3 +489,58 @@ a.card:active, .ex-card:active { transform: scale(.985); transition: transform .
 @media (prefers-reduced-motion: reduce) {
     :root { --move: 0; }
 }
+
+/* ===== Body map ===== */
+:root { --bm-recovered: var(--accent); --bm-partial: #FFB020; --bm-fatigued: #FF5A3C; --bm-neutral: #34382E; --bm-gap: var(--surface); }
+:root[data-theme="light"] { --bm-neutral: #DADDD2; --bm-partial: #F0A000; --bm-fatigued: #E8452A; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bm-neutral: #DADDD2; --bm-partial: #F0A000; --bm-fatigued: #E8452A; } }
+.bodymap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bodymap-figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bodymap-figure svg { width: 100%; max-width: 170px; height: auto; overflow: visible; }
+.bodymap.compact .bodymap-figure svg { max-width: 110px; }
+.bodymap-figure figcaption { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.bodymap svg * { stroke: var(--bm-gap); stroke-width: 1.4; transition: fill .4s ease, opacity .2s; }
+.bm-neutral, .bm-neutral * { fill: var(--bm-neutral); }
+.bm-recovered * { fill: var(--bm-recovered); }
+.bm-partial * { fill: var(--bm-partial); }
+.bm-fatigued * { fill: var(--bm-fatigued); }
+.bm-part { cursor: pointer; outline: none; }
+.bm-part:focus-visible * { stroke: var(--text); stroke-width: 2; }
+.bodymap:has(.bm-part.selected) .bm-part:not(.selected) { opacity: .45; }
+.bodymap.compact .bm-part { pointer-events: none; }
+.bm-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; font-size: .78rem; color: var(--text-2); }
+.bm-legend .swatch.recovered { background: var(--bm-recovered); }
+.bm-legend .swatch.partial { background: var(--bm-partial); }
+.bm-legend .swatch.fatigued { background: var(--bm-fatigued); }
+.recovery-row { display: grid; grid-template-columns: minmax(0, 1fr) 58px; gap: 4px 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); background: none; border-left: 0; border-right: 0; border-bottom: 0; width: 100%; text-align: left; color: inherit; font: inherit; }
+.recovery-row:first-child { border-top: 0; }
+.recovery-row.selected { background: var(--surface-2); border-radius: 4px; padding-left: 8px; padding-right: 8px; }
+.recovery-name { font-weight: 600; }
+.recovery-pct { font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; text-align: right; }
+.recovery-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.recovery-bar > div { height: 100%; border-radius: 3px; transition: width .5s var(--ease-out); }
+.recovery-bar > .bm-recovered { background: var(--bm-recovered); }
+.recovery-bar > .bm-partial { background: var(--bm-partial); }
+.recovery-bar > .bm-fatigued { background: var(--bm-fatigued); }
+.recovery-sub { grid-column: 1 / -1; font-size: .78rem; color: var(--text-2); }
+.recovery-card { display: block; color: inherit; }
+.recovery-card-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; align-items: center; }
+.recovery-summary p { margin: 0 0 4px; }
+.bm-legend .swatch, .bm-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+.swatch.recovered { background: var(--bm-recovered); }
+.swatch.partial { background: var(--bm-partial); }
+.swatch.fatigued { background: var(--bm-fatigued); }
+.bodymap svg .bm-base { stroke: none; }
+.donut-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+.donut-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: .85rem; }
+.donut-legend li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.donut-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.kpi-delta { font-size: .78rem; font-weight: 700; }
+.kpi-delta.up { color: var(--good); }
+.kpi-delta.down { color: var(--low); }
+.kpi-delta.flat { color: var(--text-2); }
+/* The spinner only shows up if loading takes noticeably long (no flash on quick page switches). */
+.spinner { opacity: 0; animation: spin .8s linear infinite, appear .2s ease-out .35s forwards; }
+@keyframes appear { to { opacity: 1; } }
+a, button, [role="button"] { touch-action: manipulation; }
