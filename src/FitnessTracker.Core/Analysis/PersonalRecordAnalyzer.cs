@@ -79,4 +79,19 @@ public static class PersonalRecordAnalyzer
             .ThenBy(e => e.Type)
             .ToList();
     }
+
+    /// <summary>
+    /// The heaviest set with at least r reps for each r (a 5-rep set also proves 3 reps).
+    /// Ties: the earliest set. Null when no set qualifies.
+    /// </summary>
+    public static IReadOnlyList<RepBest> BestByReps(IEnumerable<Workout> workouts, Guid exerciseId, IEnumerable<int> repCounts)
+    {
+        var sets = Sessions.ForExercise(workouts, exerciseId)
+            .SelectMany(s => s.Sets.Select(set => new SetRecord(set.WeightKg, set.Reps, s.Date, s.WorkoutId)))
+            .ToList();
+        return repCounts.Select(r => new RepBest(r,
+            sets.Where(s => s.Reps >= r).OrderByDescending(s => s.WeightKg).FirstOrDefault())).ToList();
+    }
 }
+
+public sealed record RepBest(int Reps, SetRecord? Set);
