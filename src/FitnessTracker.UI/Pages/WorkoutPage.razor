@@ -18,6 +18,18 @@
         <div class="card stack">
             <h2>Bereit?</h2>
             <p class="muted small">Jeder Satz wird sofort gespeichert – auch wenn du die App schließt.</p>
+            @if (_recommendation is { } rec)
+            {
+                <div class="recommend">
+                    <span class="recommend-ring" style="--p: @rec.RecoveryPercent"><span>@rec.RecoveryPercent<small>%</small></span></span>
+                    <div class="recommend-text">
+                        <p class="eyebrow">Heute empfohlen</p>
+                        <p class="recommend-plan">@rec.Plan.Name</p>
+                        <p class="muted small">@string.Join(", ", rec.Muscles.Take(4).Select(m => Format.Enum(m))) – im Schnitt @rec.RecoveryPercent % erholt</p>
+                    </div>
+                    <button class="btn btn-sm btn-primary" @onclick="() => StartPlanAsync(rec.Plan.Id)">Start</button>
+                </div>
+            }
             <PlanPicker OnStartPlan="StartPlanAsync" OnStartEmpty="StartAsync" />
             @if (_lastWorkout is not null)
             {
@@ -100,6 +112,7 @@
     private bool _loading = true, _pickerOpen, _finishOpen;
     private Workout? _workout, _lastWorkout;
     private WorkoutTemplate? _plan;
+    private Recommendation? _recommendation;
     private IReadOnlyList<Exercise> _exercises = [];
     private List<Guid> _recentIds = [];
     private IReadOnlyList<string>? _errors;
@@ -122,6 +135,11 @@
         _workout = await Workouts.GetActiveAsync();
         await LoadPlanAsync();
         var history = await Workouts.GetHistoryAsync();
+        if (_workout is null)
+        {
+            var recovery = MuscleRecovery.Compute(history, _exercises, DateTime.Now);
+            _recommendation = TrainingRecommendation.Suggest(await Templates.GetAllAsync(), recovery, _exercises);
+        }
         _lastWorkout = history.FirstOrDefault();
         _recentIds = history.SelectMany(w => w.Exercises.OrderBy(e => e.Order)).Select(e => e.ExerciseId).Distinct().Take(8).ToList();
         _loading = false;

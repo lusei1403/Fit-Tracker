@@ -1,0 +1,36 @@
+@* Apple-style concentric weekly rings. Identity is never colour-only: every ring has a labelled value next to it. *@
+<div class="rings">
+    <svg class="rings-svg" viewBox="0 0 120 120" role="img" aria-label="@AriaText">
+        @foreach (var (ring, i, cls) in Items)
+        {
+            var r = 50 - i * 15;
+            var c = 2 * Math.PI * r;
+            var frac = Math.Min(1, ring.Fraction);
+            <circle class="ring-track @cls" cx="60" cy="60" r="@r" />
+            <circle class="ring-value @cls" cx="60" cy="60" r="@r" transform="rotate(-90 60 60)"
+                    style="--len: @Css(c); --off: @Css(c * (1 - frac)); animation-delay: @(i * 90)ms" />
+        }
+    </svg>
+    <ul class="rings-legend">
+        <li><span class="ring-dot r0"></span><span class="rings-label">Trainings</span><strong>@Fmt(Rings.Workouts.Value)<span class="muted">/@Fmt(Rings.Workouts.Target)</span></strong>@Check(Rings.Workouts)</li>
+        <li><span class="ring-dot r1"></span><span class="rings-label">Sätze</span><strong>@Fmt(Rings.Sets.Value)<span class="muted">/@Fmt(Rings.Sets.Target)</span></strong>@Check(Rings.Sets)</li>
+        <li><span class="ring-dot r2"></span><span class="rings-label">Minuten</span><strong>@Fmt(Rings.Minutes.Value)<span class="muted">/@Fmt(Rings.Minutes.Target)</span></strong>@Check(Rings.Minutes)</li>
+    </ul>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public WeeklyRings Rings { get; set; } = default!;
+
+    private IEnumerable<(Ring, int, string)> Items => [(Rings.Workouts, 0, "r0"), (Rings.Sets, 1, "r1"), (Rings.Minutes, 2, "r2")];
+
+    private static string Css(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+    private static string Fmt(decimal v) => v.ToString("0", CultureInfo.InvariantCulture);
+
+    private static RenderFragment Check(Ring r) => __builder =>
+    {
+        if (r.Closed) { <span class="ring-closed" aria-label="Ziel erreicht"><Icon Name="check" Size="14" /></span> }
+    };
+
+    private string AriaText =>
+        $"Diese Woche: {Fmt(Rings.Workouts.Value)} von {Fmt(Rings.Workouts.Target)} Trainings, {Fmt(Rings.Sets.Value)} von {Fmt(Rings.Sets.Target)} Sätzen, {Fmt(Rings.Minutes.Value)} von {Fmt(Rings.Minutes.Target)} Minuten";
+}

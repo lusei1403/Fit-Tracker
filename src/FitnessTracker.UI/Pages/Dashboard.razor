@@ -48,27 +48,14 @@
             <a class="btn btn-primary btn-lg btn-block" href="workout"><Icon Name="plus" /> Training starten</a>
         }
 
-        <div class="grid-3">
-            <div class="stat">
-                <div class="stat-label">Woche</div>
-                <div class="stat-value">@_thisWeek@if (_weeklyTarget is { } t) {<span class="stat-unit">/@t</span>}</div>
+        <section class="card rings-card">
+            <div class="card-head"><h2>Diese Woche</h2><a class="small" href="settings">Ziele</a></div>
+            <ActivityRingsView Rings="_rings!" />
+            <div class="mini-stats">
+                <div><span class="eyebrow">Serie</span><span class="big-num">@_streak <span class="stat-unit">Wo</span></span></div>
+                <div><span class="eyebrow">Volumen</span><span class="big-num">@Format.Decimal(UnitConverter.FromKg(_weeks[^1].Total, State.Unit) / 1000m) <span class="stat-unit">@(State.Unit == WeightUnit.Kg ? "t" : "k lb")</span></span></div>
             </div>
-            <div class="stat">
-                <div class="stat-label">Serie</div>
-                <div class="stat-value">@_streak<span class="stat-unit">Wo</span></div>
-            </div>
-            <div class="stat">
-                <div class="stat-label">Volumen</div>
-                <div class="stat-value">@Format.Decimal(UnitConverter.FromKg(_weeks[^1].Total, State.Unit) / 1000m)<span class="stat-unit">@(State.Unit == WeightUnit.Kg ? "t" : "k lb")</span></div>
-            </div>
-        </div>
-
-        <section class="card">
-            <div class="card-head">
-                <h2>Diese Woche</h2>
-                <a class="small" href="history?ansicht=kalender">Kalender</a>
-            </div>
-            <WeekStrip Workouts="_workouts" Today="_today" />
+            <a class="week-strip-link" href="history?ansicht=kalender" aria-label="Kalender öffnen"><WeekStrip Workouts="_workouts" Today="_today" /></a>
         </section>
 
         @if (_today.Day <= 7 && _lastMonth is { Workouts: > 0 } lm)
@@ -206,6 +193,7 @@
     private DateOnly _today;
     private int _thisWeek, _streak;
     private int? _weeklyTarget;
+    private WeeklyRings? _rings;
 
     protected override async Task OnInitializedAsync()
     {
@@ -225,6 +213,7 @@
         var allGoals = await GoalSvc.GetWithStatusAsync();
         _weeklyTarget = allGoals.FirstOrDefault(g => g.Goal.Type == GoalType.WorkoutsPerWeek) is { } wg ? (int)wg.Goal.TargetValue : null;
         _goals = allGoals.Where(g => g.Goal.Type != GoalType.WorkoutsPerWeek && !g.Status.Reached).Take(2).ToList();
+        _rings = ActivityRings.ForWeek(workouts, _today, State.Settings, _weeklyTarget);
         if (_today.Day <= 7)
         {
             var prev = new DateOnly(_today.Year, _today.Month, 1).AddMonths(-1);

@@ -4,6 +4,7 @@
 @inject AppState State
 @inject RestTimer Timer
 @inject UiInterop Ui
+@inject ExerciseService ExerciseService
 
 @foreach (var we in Workout.Exercises.OrderBy(e => e.Order).ToList())
 {
@@ -17,6 +18,21 @@
                 @if (ex is not null)
                 {
                     <p class="muted small">@Format.Enum(ex.MuscleGroup) · @Format.Enum(ex.Equipment)@(TargetText(we.ExerciseId))</p>
+                    @if (_editingNote == ex.Id)
+                    {
+                        <div class="note-edit">
+                            <textarea class="input" @bind="_noteDraft" maxlength="@ExerciseValidator.MaxExerciseNotesLength" placeholder="z. B. Sitzhöhe 4, enger Griff" aria-label="@($"Notiz zu {ex.Name}")"></textarea>
+                            <div class="grid-2"><button class="btn btn-sm btn-ghost" @onclick="() => _editingNote = null">Abbrechen</button><button class="btn btn-sm btn-primary" @onclick="() => SaveNoteAsync(ex)">Speichern</button></div>
+                        </div>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(ex.Notes))
+                    {
+                        <button class="exercise-note" @onclick="() => EditNote(ex)" aria-label="@($"Notiz zu {ex.Name} bearbeiten")"><Icon Name="note" Size="14" /> @ex.Notes</button>
+                    }
+                    else
+                    {
+                        <button class="link-btn note-add" @onclick="() => EditNote(ex)">+ Notiz</button>
+                    }
                 }
             </div>
             <button class="icon-btn" aria-label="@($"{ex?.Name} nach oben")" @onclick="() => Do(Workouts.MoveExerciseAsync(Workout, we, -1))"><Icon Name="up" Size="20" /></button>
@@ -147,6 +163,31 @@
     private ConfirmDialog _confirm = default!;
 
     private Exercise? ExerciseById(Guid id) => Exercises.FirstOrDefault(e => e.Id == id);
+
+    private Guid? _editingNote;
+    private string? _noteDraft;
+
+    private void EditNote(Exercise ex)
+    {
+        _editingNote = ex.Id;
+        _noteDraft = ex.Notes;
+    }
+
+    private async Task SaveNoteAsync(Exercise ex)
+    {
+        var previous = ex.Notes;
+        ex.Notes = string.IsNullOrWhiteSpace(_noteDraft) ? null : _noteDraft.Trim();
+        try
+        {
+            await ExerciseService.SaveAsync(ex);
+            _editingNote = null;
+        }
+        catch (ValidationException err)
+        {
+            ex.Notes = previous;
+            _errors[ex.Id] = string.Join(" ", err.Errors);
+        }
+    }
     private TemplateExercise? PlanFor(Guid exerciseId) => Plan?.FirstOrDefault(p => p.ExerciseId == exerciseId);
 
     protected override async Task OnInitializedAsync() => _history = await Workouts.GetAllAsync();

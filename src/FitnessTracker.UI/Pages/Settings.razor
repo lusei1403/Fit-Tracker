@@ -62,6 +62,22 @@
     </section>
 
     <section class="card stack">
+        <h2>Wochenziele</h2>
+        <p class="muted small">Für die Ringe auf der Startseite. Ein „Trainings pro Woche“-Ziel hat Vorrang.</p>
+        <div class="grid-3">
+            <label class="field"><span>Trainings</span>
+                <NumberStepper Label="Trainings pro Woche" Step="1" Min="1" Value="@State.Settings.WeeklyWorkoutTarget" ValueChanged="v => State.UpdateSettingsAsync(s => s.WeeklyWorkoutTarget = Math.Clamp((int)v, 1, 14))" />
+            </label>
+            <label class="field"><span>Sätze</span>
+                <NumberStepper Label="Sätze pro Woche" Step="5" Min="5" Value="@State.Settings.WeeklySetTarget" ValueChanged="v => State.UpdateSettingsAsync(s => s.WeeklySetTarget = Math.Clamp((int)v, 5, 500))" />
+            </label>
+            <label class="field"><span>Minuten</span>
+                <NumberStepper Label="Minuten pro Woche" Step="15" Min="15" Value="@State.Settings.WeeklyMinuteTarget" ValueChanged="v => State.UpdateSettingsAsync(s => s.WeeklyMinuteTarget = Math.Clamp((int)v, 15, 3000))" />
+            </label>
+        </div>
+    </section>
+
+    <section class="card stack">
         <h2>Einheit</h2>
         <div class="segmented" role="radiogroup" aria-label="Gewichtseinheit">
             @foreach (var u in Enum.GetValues<WeightUnit>())

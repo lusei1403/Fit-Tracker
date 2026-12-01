@@ -1,0 +1,41 @@
+@page "/erfolge"
+@inject WorkoutService Workouts
+@inject ExerciseService ExerciseService
+
+<PageTitle>Erfolge</PageTitle>
+<div class="page">
+    <PageHeader Title="Erfolge" BackHref="more" Subtitle="@(_items is null ? null : $"{_items.Count(a => a.Achieved)} von {_items.Count} erreicht")" />
+
+    @if (_items is null)
+    {
+        <div class="spinner"></div>
+    }
+    else
+    {
+        <div class="badge-grid">
+            @foreach (var a in _items.OrderByDescending(a => a.Achieved).ThenByDescending(a => a.AchievedOn).ThenByDescending(a => a.Progress))
+            {
+                <div class="badge-card @(a.Achieved ? "done" : "")">
+                    <span class="badge-icon"><Icon Name="@a.Icon" Size="26" /></span>
+                    <span class="badge-title">@a.Title</span>
+                    <span class="badge-desc">@a.Description</span>
+                    @if (a.Achieved)
+                    {
+                        <span class="badge-date">@a.AchievedOn?.ToString("d. MMM yyyy", CultureInfo.GetCultureInfo("de-DE"))</span>
+                    }
+                    else
+                    {
+                        <span class="badge-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@((int)(a.Progress * 100))" aria-label="@a.Title"><span style="width: @((a.Progress * 100).ToString("0", CultureInfo.InvariantCulture))%"></span></span>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<Achievement>? _items;
+
+    protected override async Task OnInitializedAsync() =>
+        _items = Achievements.Evaluate(await Workouts.GetAllAsync(), await ExerciseService.GetAllAsync(includeArchived: true));
+}

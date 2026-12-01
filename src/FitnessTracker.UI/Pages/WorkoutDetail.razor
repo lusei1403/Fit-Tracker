@@ -3,6 +3,7 @@
 @inject ExerciseService ExerciseService
 @inject AppState State
 @inject NavigationManager Nav
+@inject TemplateService Templates
 
 <PageTitle>Training</PageTitle>
 <div class="page">
@@ -42,10 +43,29 @@
         <PageHeader Title="@Format.Date(_workout.StartedAt)" BackHref="history"
                     Subtitle="@($"{Format.Time(_workout.StartedAt)} · {Format.Duration((_workout.CompletedAt ?? _workout.StartedAt) - _workout.StartedAt)}")">
             <Actions>
+                <button class="icon-btn" aria-label="Als Plan speichern" @onclick="() => { _savePlanOpen = true; _planSaved = null; }"><Icon Name="list" /></button>
                 <button class="icon-btn" aria-label="Training bearbeiten" @onclick="() => _editing = true"><Icon Name="edit" /></button>
                 <button class="icon-btn danger" aria-label="Training löschen" @onclick="DeleteAsync"><Icon Name="trash" /></button>
             </Actions>
         </PageHeader>
+
+        @if (_savePlanOpen)
+        {
+            <form class="card form" @onsubmit="SavePlanAsync" @onsubmit:preventDefault>
+                <label class="field"><span>Name des Plans</span>
+                    <input class="input" @bind="_planName" maxlength="@TemplateValidator.MaxNameLength" placeholder="z. B. Oberkörper A" autocomplete="off" />
+                </label>
+                <ErrorList Errors="_planErrors" />
+                <div class="grid-2">
+                    <button type="button" class="btn btn-ghost" @onclick="() => _savePlanOpen = false">Abbrechen</button>
+                    <button type="submit" class="btn btn-primary">Speichern</button>
+                </div>
+            </form>
+        }
+        else if (_planSaved is not null)
+        {
+            <div class="alert alert-good">Plan „@_planSaved“ gespeichert. <a href="plaene">Zu den Plänen</a></div>
+        }
 
         @if (Finished)
         {
@@ -140,6 +160,23 @@
     private string PrValue(PersonalRecordEvent pr) => pr.Type == RecordType.MostReps
         ? $"{pr.Value:0} Wdh."
         : Format.Weight(pr.Value, State.Unit);
+
+    private bool _savePlanOpen;
+    private string _planName = "";
+    private string? _planSaved;
+    private IReadOnlyList<string>? _planErrors;
+
+    private async Task SavePlanAsync()
+    {
+        try
+        {
+            var plan = await Templates.CreateFromWorkoutAsync(Id, _planName);
+            _planSaved = plan.Name;
+            _savePlanOpen = false;
+            _planErrors = null;
+        }
+        catch (ValidationException ex) { _planErrors = ex.Errors; }
+    }
 
     private async Task SaveAsync()
     {

@@ -32,6 +32,10 @@
                 </select>
             </label>
             <label class="field">
+                <span>Notiz (im Training sichtbar)</span>
+                <textarea class="input" @bind="_exercise.Notes" maxlength="@ExerciseValidator.MaxExerciseNotesLength" placeholder="z. B. Sitzhöhe 4, enger Griff"></textarea>
+            </label>
+            <label class="field">
                 <span>Pause zwischen Sätzen</span>
                 <select class="input" value="@(_exercise.RestSeconds?.ToString() ?? "")" @onchange="e => _exercise.RestSeconds = int.TryParse(e.Value?.ToString(), out var s) ? s : null">
                     <option value="">Standard (@RestOptions.Label(State.Settings.DefaultRestSeconds is > 0 and var d ? d : 120))</option>
