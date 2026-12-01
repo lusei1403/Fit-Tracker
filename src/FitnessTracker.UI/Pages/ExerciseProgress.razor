@@ -12,7 +12,7 @@
 
     @if (_workouts is null || _exercise is null)
     {
-        @if (_notFound) { <p class="empty">Übung nicht gefunden.</p> } else { <div class="spinner"></div> }
+        @if (_notFound) { <p class="empty">Übung nicht gefunden.</p> } else { <Skeleton Kind="detail" /> }
     }
     else if (_all.Count == 0)
     {

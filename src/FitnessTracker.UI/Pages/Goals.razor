@@ -10,7 +10,7 @@
 
     @if (_goals is null)
     {
-        <div class="spinner"></div>
+        <Skeleton Kind="list" Count="3" />
     }
     else if (_goals.Count == 0)
     {

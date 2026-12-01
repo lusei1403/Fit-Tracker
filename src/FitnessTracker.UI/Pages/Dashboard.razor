@@ -18,7 +18,7 @@
 
     @if (_workouts is null)
     {
-        <div class="spinner"></div>
+        <Skeleton Kind="dashboard" />
     }
     else
     {
@@ -58,13 +58,13 @@
             <a class="week-strip-link" href="history?ansicht=kalender" aria-label="Kalender öffnen"><WeekStrip Workouts="_workouts" Today="_today" /></a>
         </section>
 
-        @if (_today.Day <= 7 && _lastMonth is { Workouts: > 0 } lm)
+        @if (_today.Day <= 7 && _lastMonthWorkouts > 0)
         {
-            <a class="card review-card" href="rueckblick/@($"{lm.Year:0000}-{lm.Month:00}")">
+            <a class="card review-card" href="rueckblick/@($"{_prevMonth.Year:0000}-{_prevMonth.Month:00}")">
                 <div>
                     <p class="eyebrow">Monatsrückblick</p>
-                    <p class="display review-title">Dein @Format.MonthYear(lm.Year, lm.Month)</p>
-                    <p class="muted small">@Format.Plural(lm.Workouts, "Training", "Trainings") · @Format.Plural(lm.Records.Count, "Rekord", "Rekorde")</p>
+                    <p class="display review-title">Dein @Format.MonthYear(_prevMonth.Year, _prevMonth.Month)</p>
+                    <p class="muted small">@Format.Plural(_lastMonthWorkouts, "Training", "Trainings")@(_lastMonthRecords is { } rc ? $" · {Format.Plural(rc, "Rekord", "Rekorde")}" : "")</p>
                 </div>
                 <Icon Name="chevron-right" />
             </a>
@@ -144,9 +144,13 @@
                 </section>
             }
 
-            @if (_details)
+            @if (!_details)
             {
-            <section class="card fade-in">
+                <Skeleton Count="1" />
+            }
+            else
+            {
+            <section class="card">
                 <div class="card-head"><h2>Neueste Rekorde</h2><Icon Name="trophy" Class="muted" /></div>
                 @if (_prs.Count == 0)
                 {
@@ -192,7 +196,9 @@
     private IReadOnlyList<RegionLoad> _muscles = [];
     private IReadOnlyList<MuscleRecoveryState> _recovery = [];
     private List<GoalWithStatus> _goals = [];
-    private MonthSummary? _lastMonth;
+    private DateOnly _prevMonth;
+    private int _lastMonthWorkouts;
+    private int? _lastMonthRecords;
     private DateOnly _today;
     private int _streak;
     private bool _details;
@@ -216,6 +222,8 @@
         _weeklyTarget = allGoals.FirstOrDefault(g => g.Goal.Type == GoalType.WorkoutsPerWeek) is { } wg ? (int)wg.Goal.TargetValue : null;
         _goals = allGoals.Where(g => g.Goal.Type != GoalType.WorkoutsPerWeek && !g.Status.Reached).Take(2).ToList();
         _rings = ActivityRings.ForWeek(workouts, _today, State.Settings, _weeklyTarget);
+        _prevMonth = new DateOnly(_today.Year, _today.Month, 1).AddMonths(-1);
+        _lastMonthWorkouts = workouts.Count(w => w.IsCompleted && w.StartedAt.Year == _prevMonth.Year && w.StartedAt.Month == _prevMonth.Month);
         _workouts = workouts;
 
         // Phase 2: records, plateaus and the monthly review need the full history. Let the browser
@@ -226,11 +234,8 @@
         var events = PersonalRecordAnalyzer.GetRecordEvents(index);
         _prs = events.Take(5).ToList();
         _stagnant = StagnationDetector.StagnantExercises(index);
-        if (_today.Day <= 7)
-        {
-            var prev = new DateOnly(_today.Year, _today.Month, 1).AddMonths(-1);
-            _lastMonth = MonthlyReview.For(workouts, events, prev.Year, prev.Month);
-        }
+        if (_today.Day <= 7 && _lastMonthWorkouts > 0)
+            _lastMonthRecords = events.Count(e => e.Set.Date.Year == _prevMonth.Year && e.Set.Date.Month == _prevMonth.Month);
         _details = true;
     }
 

@@ -10,7 +10,7 @@
     @if (_workout is null)
     {
         <PageHeader Title="Training" BackHref="history" />
-        @if (_notFound) { <p class="empty">Training nicht gefunden.</p> } else { <div class="spinner"></div> }
+        @if (_notFound) { <p class="empty">Training nicht gefunden.</p> } else { <Skeleton Kind="detail" /> }
     }
     else if (_editing)
     {

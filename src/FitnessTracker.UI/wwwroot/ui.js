@@ -53,13 +53,15 @@ const canTransition = typeof document.startViewTransition === 'function';
 if (canTransition) document.documentElement.classList.add('vt-nav');
 
 function waitForRender() {
+    // Resolve as soon as Blazor has applied the first render batch of the new page (a skeleton or
+    // the content). Anything that loads later updates live inside the running transition.
     return new Promise(resolve => {
         const app = document.getElementById('app');
         let done = false;
-        const finish = () => { if (done) return; done = true; observer.disconnect(); resolve(); }; // no rAF: rendering is paused during the update callback
-        const observer = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(finish, 40); });
+        const finish = () => { if (done) return; done = true; observer.disconnect(); clearTimeout(timer); resolve(); }; // no rAF: rendering is paused during the update callback
+        const observer = new MutationObserver(finish);
         observer.observe(app, { childList: true, subtree: true, characterData: true });
-        let timer = setTimeout(finish, 350);
+        const timer = setTimeout(finish, 300);
     });
 }
 
@@ -119,3 +121,27 @@ const endDrag = e => {
 };
 document.addEventListener('pointerup', endDrag);
 document.addEventListener('pointercancel', endDrag);
+
+// ---- Skeleton → content -------------------------------------------------------------------
+// When a loading skeleton is replaced by the real content, the new elements glide in softly
+// instead of popping in. Works for every page without per-page code.
+(() => {
+    const app = document.getElementById('app');
+    if (!app) return;
+    const isSkeleton = n => n.nodeType === 1 && (n.classList.contains('skeleton') || n.classList.contains('boot'));
+    new MutationObserver(records => {
+        const parents = new Set();
+        for (const r of records) for (const n of r.removedNodes) if (isSkeleton(n)) parents.add(r.target);
+        if (parents.size === 0) return;
+        let count = 0;
+        for (const r of records) {
+            if (!parents.has(r.target)) continue;
+            for (const n of r.addedNodes) {
+                if (n.nodeType !== 1 || isSkeleton(n) || !n.isConnected || n.matches('.sheet, .sheet-backdrop, .dialog') || count++ >= 12) continue;
+                n.classList.add('loaded-in');
+                const done = e => { if (e.target !== n) return; n.classList.remove('loaded-in'); n.removeEventListener('animationend', done); };
+                n.addEventListener('animationend', done);
+            }
+        }
+    }).observe(app, { childList: true, subtree: true });
+})();

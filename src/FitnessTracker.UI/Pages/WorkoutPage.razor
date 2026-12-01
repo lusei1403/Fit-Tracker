@@ -10,7 +10,7 @@
 <div class="page">
     @if (_loading)
     {
-        <div class="spinner"></div>
+        <Skeleton Count="1" />
     }
     else if (_workout is null)
     {

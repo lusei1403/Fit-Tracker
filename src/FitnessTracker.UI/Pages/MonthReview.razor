@@ -16,7 +16,7 @@
 
     @if (_summary is null)
     {
-        <div class="spinner"></div>
+        <Skeleton Kind="detail" />
     }
     else if (_summary.Workouts == 0)
     {
