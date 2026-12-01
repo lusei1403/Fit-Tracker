@@ -22,4 +22,9 @@ public class AppSettings
 
     /// <summary>Plan ids in rotation order (used when <see cref="PlanMode"/> is Rotation).</summary>
     public List<Guid> RotationOrder { get; set; } = new();
+
+    /// <summary>Weekly activity-ring targets.</summary>
+    public int WeeklyWorkoutTarget { get; set; } = 3;
+    public int WeeklySetTarget { get; set; } = 60;
+    public int WeeklyMinuteTarget { get; set; } = 180;
 }

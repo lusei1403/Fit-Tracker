@@ -13,4 +13,7 @@ public class Exercise
 
     /// <summary>Rest between sets for this exercise; null uses the global default.</summary>
     public int? RestSeconds { get; set; }
+
+    /// <summary>Personal note shown during training (e.g. "Sitzhöhe 4, enger Griff").</summary>
+    public string? Notes { get; set; }
 }

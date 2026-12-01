@@ -29,7 +29,7 @@ public static class ModelCloning
 
     public static Exercise Clone(Exercise e) => new()
     {
-        Id = e.Id, Name = e.Name, MuscleGroup = e.MuscleGroup, Equipment = e.Equipment, IsArchived = e.IsArchived, RestSeconds = e.RestSeconds,
+        Id = e.Id, Name = e.Name, MuscleGroup = e.MuscleGroup, Equipment = e.Equipment, IsArchived = e.IsArchived, RestSeconds = e.RestSeconds, Notes = e.Notes,
     };
 
     public static WorkoutTemplate Clone(WorkoutTemplate t) => new()
@@ -65,5 +65,8 @@ public static class ModelCloning
         DefaultRestSeconds = s.DefaultRestSeconds,
         BarWeightKg = s.BarWeightKg,
         RotationOrder = s.RotationOrder.ToList(),
+        WeeklyWorkoutTarget = s.WeeklyWorkoutTarget,
+        WeeklySetTarget = s.WeeklySetTarget,
+        WeeklyMinuteTarget = s.WeeklyMinuteTarget,
     };
 }

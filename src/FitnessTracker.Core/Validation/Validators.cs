@@ -40,6 +40,8 @@ public static class SetValidator
 
 public static class ExerciseValidator
 {
+    public const int MaxExerciseNotesLength = 500;
+
     public static IReadOnlyList<string> Validate(Exercise exercise, IEnumerable<Exercise> existing)
     {
         var errors = new List<string>();
@@ -47,6 +49,7 @@ public static class ExerciseValidator
         if (name.Length == 0) errors.Add("Name fehlt.");
         if (name.Length > Limits.MaxExerciseNameLength)
             errors.Add($"Name darf höchstens {Limits.MaxExerciseNameLength} Zeichen haben.");
+        if ((exercise.Notes?.Length ?? 0) > MaxExerciseNotesLength) errors.Add($"Notiz darf höchstens {MaxExerciseNotesLength} Zeichen haben.");
         if (!Enum.IsDefined(exercise.MuscleGroup)) errors.Add("Unbekannte Muskelgruppe.");
         if (!Enum.IsDefined(exercise.Equipment)) errors.Add("Unbekannte Ausrüstung.");
         if (name.Length > 0 && existing.Any(e => e.Id != exercise.Id

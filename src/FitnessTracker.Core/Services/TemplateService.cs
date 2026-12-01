@@ -60,6 +60,30 @@ public class TemplateService(
     }
 
     /// <summary>
+    /// Saves a workout as a new plan: its exercises in order, the number of working sets and the
+    /// reps of the first working set as target (warm-ups are not copied).
+    /// </summary>
+    public async Task<WorkoutTemplate> CreateFromWorkoutAsync(Guid workoutId, string name)
+    {
+        var workout = await workouts.GetAsync(workoutId) ?? throw new ValidationException("Training nicht gefunden.");
+        var plan = new WorkoutTemplate { Name = name, Order = (await templates.GetAllAsync()).Count };
+        foreach (var group in workout.Exercises.OrderBy(e => e.Order).GroupBy(e => e.ExerciseId))
+        {
+            var sets = group.SelectMany(e => e.OrderedSets).ToList();
+            var working = sets.Where(s => s.Type == SetType.Working).ToList();
+            plan.Exercises.Add(new TemplateExercise
+            {
+                ExerciseId = group.Key,
+                Order = plan.Exercises.Count,
+                Sets = Math.Clamp(working.Count, 1, TemplateValidator.MaxSets),
+                TargetReps = Math.Clamp((working.FirstOrDefault() ?? sets.FirstOrDefault())?.Reps ?? 8, 1, TemplateValidator.MaxTargetReps),
+            });
+        }
+        await SaveAsync(plan);
+        return plan;
+    }
+
+    /// <summary>
     /// Starts a workout from a plan: each exercise with its target number of sets, pre-filled
     /// from history. Returns the active workout unchanged if one is already in progress.
     /// </summary>

@@ -28,10 +28,10 @@ public class CloningTests
     {
         var t = new WorkoutTemplate { Name = "P", Order = 2, Exercises = [new TemplateExercise { ExerciseId = Guid.NewGuid(), Sets = 3, TargetReps = 5, RestSeconds = 90 }] };
         var tc = ModelCloning.Clone(t); Assert.Equal(Json(t), Json(tc)); tc.Exercises[0].Sets = 9; Assert.Equal(3, t.Exercises[0].Sets);
-        var e = new Exercise { Name = "E", RestSeconds = 60, IsArchived = true }; Assert.Equal(Json(e), Json(ModelCloning.Clone(e)));
+        var e = new Exercise { Name = "E", RestSeconds = 60, IsArchived = true, Notes = "Sitz 4" }; Assert.Equal(Json(e), Json(ModelCloning.Clone(e)));
         var g = new Goal { Type = GoalType.BodyWeight, TargetValue = 80, StartValue = 90, Deadline = new DateOnly(2027, 1, 1) }; Assert.Equal(Json(g), Json(ModelCloning.Clone(g)));
         var m = new BodyMeasurement { Date = new DateOnly(2026, 1, 1), WeightKg = 80, HipCm = 99 }; Assert.Equal(Json(m), Json(ModelCloning.Clone(m)));
-        var s = new AppSettings { RotationOrder = [Guid.NewGuid()], LastBackupAt = DateTime.Now };
+        var s = new AppSettings { RotationOrder = [Guid.NewGuid()], LastBackupAt = DateTime.Now, WeeklyWorkoutTarget = 5, WeeklySetTarget = 70, WeeklyMinuteTarget = 200 };
         var sc = ModelCloning.Clone(s); Assert.Equal(Json(s), Json(sc)); sc.RotationOrder.Clear(); Assert.Single(s.RotationOrder);
     }
 }
