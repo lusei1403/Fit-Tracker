@@ -1,39 +1,69 @@
-@* Stylised front/back body figure; each muscle group is coloured by its recovery state and is tappable.
-   Original simplified artwork (geometric shapes), not traced from any anatomy chart. *@
+@* Stylised athletic front/back figure; each muscle group is coloured by its recovery state and is tappable.
+   Original artwork: every muscle is drawn once for the left half and mirrored (x → 200 − x). *@
 <div class="bodymap @(Compact ? "compact" : "")">
     <figure class="bodymap-figure">
-        <svg viewBox="0 0 120 258" role="group" aria-label="Körper von vorne">
-            <ellipse class="bm-neutral" cx="60" cy="21" rx="12" ry="14" />
-            <path class="bm-neutral" d="M54,33 L66,33 L67,43 L53,43 Z" />
-            <path class="bm-neutral bm-base" d="M40,43 C31,45 27,53 28,62 L34,98 C36,110 40,119 43,127 L77,127 C80,119 84,110 86,98 L92,62 C93,53 89,45 80,43 Z" />
-            <path class="bm-neutral bm-base" d="M43,127 C39,146 40,172 46,190 L58,190 L60,132 L62,190 L74,190 C80,172 81,146 77,127 Z" />
-
-            @Part(MuscleGroup.Shoulders, @<g><ellipse cx="34" cy="55" rx="9.5" ry="11.5" transform="rotate(22 34 55)" /><ellipse cx="86" cy="55" rx="9.5" ry="11.5" transform="rotate(-22 86 55)" /></g>)
-            @Part(MuscleGroup.Chest, @<g><path d="M59,46 L44,48 C38,52 36,61 40,68 C45,73 54,73 59,70 Z" /><path d="M61,46 L76,48 C82,52 84,61 80,68 C75,73 66,73 61,70 Z" /></g>)
-            @Part(MuscleGroup.Core, @<g><rect x="48" y="74" width="24" height="40" rx="7" /><path d="M44,74 C40,86 41,101 46,114 L47,114 L47,75 Z" /><path d="M76,74 C80,86 79,101 74,114 L73,114 L73,75 Z" /></g>)
-            @Part(MuscleGroup.Biceps, @<g><ellipse cx="28" cy="82" rx="6.5" ry="13" transform="rotate(10 28 82)" /><ellipse cx="92" cy="82" rx="6.5" ry="13" transform="rotate(-10 92 82)" /></g>)
-            <g class="bm-neutral"><ellipse cx="23" cy="110" rx="5.5" ry="14" transform="rotate(8 23 110)" /><ellipse cx="97" cy="110" rx="5.5" ry="14" transform="rotate(-8 97 110)" /><circle cx="20" cy="129" r="5" /><circle cx="100" cy="129" r="5" /><path d="M46,115 L74,115 L76,126 L44,126 Z" /></g>
-            @Part(MuscleGroup.Quadriceps, @<g><path d="M45,127 C40,145 41,170 47,186 L58,186 C60,170 60,145 59,128 Z" /><path d="M75,127 C80,145 79,170 73,186 L62,186 C60,170 60,145 61,128 Z" /></g>)
-            <g class="bm-neutral"><ellipse cx="52.5" cy="192" rx="6" ry="5" /><ellipse cx="67.5" cy="192" rx="6" ry="5" /><ellipse cx="52" cy="250" rx="7" ry="4" /><ellipse cx="68" cy="250" rx="7" ry="4" /></g>
-            @Part(MuscleGroup.Calves, @<g><path d="M46,198 C44,212 46,230 50,244 L56,244 C58,230 58,212 57,198 Z" /><path d="M74,198 C76,212 74,230 70,244 L64,244 C62,230 62,212 63,198 Z" /></g>)
+        <svg viewBox="0 0 200 440" role="group" aria-label="Körper von vorne">
+            @Both(@<g class="bm-neutral bm-base">
+                <path d="M100,64 L84,67 C64,70 48,77 42,90 C36,104 38,120 46,128 L56,134 C64,154 68,182 70,210 L100,228 Z" />
+                <path d="M46,100 C36,114 33,134 34,158 C30,180 27,202 29,224 L45,226 C50,204 55,182 57,160 C59,138 58,116 54,104 Z" />
+                <path d="M70,210 C60,248 60,290 66,330 L68,350 C63,376 65,402 71,416 L89,416 C93,398 93,374 89,350 L92,330 C99,298 101,258 100,228 Z" />
+            </g>)
+            <ellipse class="bm-neutral" cx="100" cy="32" rx="17" ry="21" />
+            <path class="bm-neutral" d="M90,50 C90,58 88,64 83,69 L117,69 C112,64 110,58 110,50 Z" />
+            @Both(@<g class="bm-neutral">
+                <ellipse cx="36" cy="236" rx="8" ry="11" />
+                <ellipse cx="80" cy="341" rx="10" ry="8" />
+                <ellipse cx="80" cy="424" rx="12" ry="6" />
+                <path d="M38,163 C32,180 29,198 30,214 C34,219 41,219 45,214 C49,198 53,182 55,163 Z" />
+                <path d="M91,218 C97,234 99,252 98,270 L94,282 C92,262 90,240 86,222 Z" />
+            </g>)
+            @Part(MuscleGroup.Shoulders, Both(@<path d="M66,72 C54,72 44,80 41,94 C40,104 43,113 48,119 C52,108 57,98 63,90 C67,84 71,78 74,74 Z" />))
+            @Part(MuscleGroup.Chest, Both(@<path d="M98,80 L98,119 C88,125 72,123 62,115 C56,107 56,94 62,86 C70,78 84,76 98,80 Z" />))
+            @Part(MuscleGroup.Core, Both(@<g>
+                <rect x="84" y="125" width="14" height="15" rx="4" />
+                <rect x="84" y="143" width="14" height="15" rx="4" />
+                <rect x="84" y="161" width="14" height="15" rx="4" />
+                <rect x="85" y="179" width="13" height="14" rx="4" />
+                <path d="M84,197 L98,197 L98,216 C92,214 87,207 84,197 Z" />
+                <path d="M62,119 C67,128 72,142 74,158 C76,174 78,188 81,200 L81,128 C74,126 67,123 62,119 Z" />
+            </g>))
+            @Part(MuscleGroup.Biceps, Both(@<path d="M45,121 C39,133 37,147 39,158 C43,165 51,165 55,157 C57,145 57,131 53,121 Z" />))
+            @Part(MuscleGroup.Quadriceps, Both(@<g>
+                <path d="M71,218 C62,242 60,272 64,300 C66,316 72,326 80,331 C86,328 90,318 90,304 C92,280 92,246 88,222 Z" />
+                <path d="M90,306 C94,314 96,322 94,330 C90,334 85,334 82,332 C86,326 89,316 90,306 Z" />
+            </g>))
+            @Part(MuscleGroup.Calves, Both(@<path d="M70,351 C66,370 66,392 72,410 L84,410 C88,392 90,370 88,351 C82,348 76,348 70,351 Z" />))
         </svg>
         <figcaption>Vorne</figcaption>
     </figure>
     <figure class="bodymap-figure">
-        <svg viewBox="0 0 120 258" role="group" aria-label="Körper von hinten">
-            <ellipse class="bm-neutral" cx="60" cy="21" rx="12" ry="14" />
-            <path class="bm-neutral" d="M54,33 L66,33 L67,40 L53,40 Z" />
-            <path class="bm-neutral bm-base" d="M40,43 C31,45 27,53 28,62 L34,98 C36,110 40,119 43,127 L77,127 C80,119 84,110 86,98 L92,62 C93,53 89,45 80,43 Z" />
-            <path class="bm-neutral bm-base" d="M43,127 C39,146 40,172 46,190 L58,190 L60,132 L62,190 L74,190 C80,172 81,146 77,127 Z" />
-
-            @Part(MuscleGroup.Back, @<g><path d="M52,39 L68,39 L82,48 L60,63 L38,48 Z" /><path d="M42,51 C37,63 40,80 50,96 L58,96 L58,64 Z" /><path d="M78,51 C83,63 80,80 70,96 L62,96 L62,64 Z" /><rect x="50" y="98" width="20" height="16" rx="5" /></g>)
-            @Part(MuscleGroup.Shoulders, @<g><ellipse cx="34" cy="55" rx="9.5" ry="11.5" transform="rotate(22 34 55)" /><ellipse cx="86" cy="55" rx="9.5" ry="11.5" transform="rotate(-22 86 55)" /></g>)
-            @Part(MuscleGroup.Triceps, @<g><ellipse cx="28" cy="82" rx="6.5" ry="13" transform="rotate(10 28 82)" /><ellipse cx="92" cy="82" rx="6.5" ry="13" transform="rotate(-10 92 82)" /></g>)
-            <g class="bm-neutral"><ellipse cx="23" cy="110" rx="5.5" ry="14" transform="rotate(8 23 110)" /><ellipse cx="97" cy="110" rx="5.5" ry="14" transform="rotate(-8 97 110)" /><circle cx="20" cy="129" r="5" /><circle cx="100" cy="129" r="5" /></g>
-            @Part(MuscleGroup.Glutes, @<g><ellipse cx="51" cy="125" rx="10" ry="10.5" /><ellipse cx="69" cy="125" rx="10" ry="10.5" /></g>)
-            @Part(MuscleGroup.Hamstrings, @<g><path d="M44,137 C41,153 43,172 47,186 L58,186 C59,170 59,151 58,137 Z" /><path d="M76,137 C79,153 77,172 73,186 L62,186 C61,170 61,151 62,137 Z" /></g>)
-            <g class="bm-neutral"><ellipse cx="52.5" cy="192" rx="6" ry="5" /><ellipse cx="67.5" cy="192" rx="6" ry="5" /><ellipse cx="52" cy="250" rx="7" ry="4" /><ellipse cx="68" cy="250" rx="7" ry="4" /></g>
-            @Part(MuscleGroup.Calves, @<g><path d="M45,198 C41,210 43,227 49,244 L56,244 C59,227 59,210 57,198 Z" /><path d="M75,198 C79,210 77,227 71,244 L64,244 C61,227 61,210 63,198 Z" /></g>)
+        <svg viewBox="0 0 200 440" role="group" aria-label="Körper von hinten">
+            @Both(@<g class="bm-neutral bm-base">
+                <path d="M100,64 L84,67 C64,70 48,77 42,90 C36,104 38,120 46,128 L56,134 C64,154 68,182 70,210 L100,228 Z" />
+                <path d="M46,100 C36,114 33,134 34,158 C30,180 27,202 29,224 L45,226 C50,204 55,182 57,160 C59,138 58,116 54,104 Z" />
+                <path d="M70,210 C60,248 60,290 66,330 L68,350 C63,376 65,402 71,416 L89,416 C93,398 93,374 89,350 L92,330 C99,298 101,258 100,228 Z" />
+            </g>)
+            <ellipse class="bm-neutral" cx="100" cy="32" rx="17" ry="21" />
+            <path class="bm-neutral" d="M90,50 C90,58 88,64 83,69 L117,69 C112,64 110,58 110,50 Z" />
+            @Both(@<g class="bm-neutral">
+                <ellipse cx="36" cy="236" rx="8" ry="11" />
+                <ellipse cx="80" cy="341" rx="10" ry="8" />
+                <ellipse cx="80" cy="424" rx="12" ry="6" />
+                <path d="M38,163 C32,180 29,198 30,214 C34,219 41,219 45,214 C49,198 53,182 55,163 Z" />
+            </g>)
+            @Part(MuscleGroup.Back, Both(@<g>
+                <path d="M100,54 L100,124 C94,116 87,102 82,90 C77,82 71,77 64,74 C76,70 88,63 100,54 Z" />
+                <path d="M64,93 C60,109 62,131 70,151 C76,166 86,176 98,180 L98,129 C90,119 80,105 64,93 Z" />
+                <path d="M84,183 L98,184 L98,205 L82,203 C82,196 83,189 84,183 Z" />
+            </g>))
+            @Part(MuscleGroup.Shoulders, Both(@<path d="M66,72 C54,72 44,80 41,94 C40,104 43,113 48,119 C52,108 57,98 63,90 C67,84 71,78 74,74 Z" />))
+            @Part(MuscleGroup.Triceps, Both(@<path d="M45,120 C39,132 37,147 39,160 C45,165 52,163 55,153 C57,139 55,127 51,120 Z" />))
+            @Part(MuscleGroup.Glutes, Both(@<path d="M98,207 L98,251 C88,257 74,255 68,245 C62,233 64,217 72,209 C80,205 90,205 98,207 Z" />))
+            @Part(MuscleGroup.Hamstrings, Both(@<g>
+                <path d="M68,256 C64,277 64,301 68,324 C72,332 77,335 81,334 C83,310 82,280 80,258 C76,256 72,255 68,256 Z" />
+                <path d="M83,258 C86,282 87,308 85,334 C90,330 94,318 96,300 C98,284 97,268 95,258 C91,258 87,258 83,258 Z" />
+            </g>))
+            @Part(MuscleGroup.Calves, Both(@<path d="M68,347 C62,363 64,383 72,397 C78,405 86,403 88,393 C92,377 90,357 86,347 C80,344 74,344 68,347 Z" />))
         </svg>
         <figcaption>Hinten</figcaption>
     </figure>
@@ -52,6 +82,13 @@
         RecoveryStatus.Recovered => "bm-recovered",
         RecoveryStatus.Partial => "bm-partial",
         _ => "bm-fatigued",
+    };
+
+    /// <summary>Left half as drawn plus its mirror image for the right half.</summary>
+    private static RenderFragment Both(RenderFragment left) => __builder =>
+    {
+        <g>@left</g>
+        <g transform="matrix(-1 0 0 1 200 0)">@left</g>
     };
 
     private Task KeyAsync(KeyboardEventArgs e, MuscleGroup m) =>

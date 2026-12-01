@@ -496,10 +496,10 @@ a.card:active, .ex-card:active { transform: scale(.985); transition: transform .
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bm-neutral: #DADDD2; --bm-partial: #F0A000; --bm-fatigued: #E8452A; } }
 .bodymap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .bodymap-figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.bodymap-figure svg { width: 100%; max-width: 170px; height: auto; overflow: visible; }
+.bodymap-figure svg { width: 100%; max-width: 180px; height: auto; overflow: visible; }
 .bodymap.compact .bodymap-figure svg { max-width: 110px; }
 .bodymap-figure figcaption { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
-.bodymap svg * { stroke: var(--bm-gap); stroke-width: 1.4; transition: fill .4s ease, opacity .2s; }
+.bodymap svg * { stroke: var(--bm-gap); stroke-width: 1.6; stroke-linejoin: round; transition: fill .5s ease, opacity .25s ease; }
 .bm-neutral, .bm-neutral * { fill: var(--bm-neutral); }
 .bm-recovered * { fill: var(--bm-recovered); }
 .bm-partial * { fill: var(--bm-partial); }
@@ -590,3 +590,78 @@ a, button, [role="button"] { touch-action: manipulation; }
 .recommend-ring small { font-size: .6rem; }
 .recommend-plan { margin: 0; font-family: var(--font-display); font-size: 1.35rem; font-weight: 800; text-transform: uppercase; line-height: 1.05; }
 .recommend-text p { margin: 0; }
+
+/* ===== Apple-like motion ===== */
+/* Spring curve (slight overshoot); falls back to an ease-out where linear() is unsupported. */
+:root { --spring: cubic-bezier(.2, .9, .25, 1.05); --spring-soft: cubic-bezier(.25, .8, .25, 1); }
+@supports (animation-timing-function: linear(0, 1)) {
+    :root {
+        --spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.9%, 1);
+        --spring-soft: linear(0, 0.009, 0.037 2.6%, 0.143 5.6%, 0.551 16.6%, 0.737 23.1%, 0.857 29.9%, 0.932 37.1%, 0.97 43.7%, 0.991 51.3%, 1.001 62.2%, 1);
+    }
+}
+
+/* Recovered muscles a bit calmer so fatigued ones stand out. */
+:root { --bm-recovered: color-mix(in srgb, var(--accent) 78%, var(--surface)); }
+
+/* Press: quick down, springy release */
+.btn, .icon-btn, .chip, .list-row, .ex-card, a.card, .set-check, .stepper button, .nav-item .icon, .segmented button {
+    transition: transform .45s var(--spring), background-color .2s ease, color .2s ease, border-color .2s ease, opacity .2s ease;
+}
+.btn:active, .chip:active, .segmented button:active { transform: scale(.96); transition-duration: .08s; }
+.icon-btn:active, .set-check:active { transform: scale(.88); transition-duration: .08s; }
+.list-row:active, .ex-card:active, a.card:active { transform: scale(.98); transition-duration: .08s; }
+
+/* Page content: one soft lift instead of a busy stagger */
+@keyframes lift { from { opacity: 0; transform: translateY(calc(var(--move) * 10px)) scale(calc(1 - var(--move) * .01)); } }
+.page > :not(.sheet):not(.sheet-backdrop):not(.dialog):not(.update-banner) { animation: lift .5s var(--spring-soft) backwards; }
+.page > :nth-child(2) { animation-delay: 30ms; }
+.page > :nth-child(3) { animation-delay: 60ms; }
+.page > :nth-child(4) { animation-delay: 90ms; }
+.page > :nth-child(n+5) { animation-delay: 120ms; }
+/* With view transitions the whole page slides; per-card motion would be too much. */
+html.vt-nav .page > :not(.sheet):not(.sheet-backdrop):not(.dialog):not(.update-banner) { animation: none; }
+
+/* Sheets: spring up, blurred backdrop, draggable */
+.sheet-backdrop { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: fade .35s ease both; }
+.sheet { animation: sheet-in .55s var(--spring) both; will-change: transform; touch-action: pan-x; }
+.sheet .sheet-body { touch-action: pan-y; }
+.sheet.dragging { animation: none; transition: none; }
+.sheet.settle { transition: transform .45s var(--spring); }
+.dialog { animation: dialog-in .45s var(--spring) both; }
+.sheet-grip { width: 44px; height: 5px; border-radius: 3px; background: var(--surface-3); cursor: grab; }
+
+/* Tab bar indicator glides to the active tab */
+.bottom-nav { position: fixed; view-transition-name: tabbar; }
+.nav-indicator { position: absolute; top: 0; left: 0; width: 20%; height: 3px; display: flex; justify-content: center; pointer-events: none; transition: transform .55s var(--spring); }
+.nav-indicator::before { content: ""; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent-text); }
+.bottom-nav:has(.nav-item:nth-child(2).active) .nav-indicator { transform: translateX(0%); }
+.bottom-nav:has(.nav-item:nth-child(3).active) .nav-indicator { transform: translateX(100%); }
+.bottom-nav:has(.nav-item:nth-child(4).active) .nav-indicator { transform: translateX(200%); }
+.bottom-nav:has(.nav-item:nth-child(5).active) .nav-indicator { transform: translateX(300%); }
+.bottom-nav:has(.nav-item:nth-child(6).active) .nav-indicator { transform: translateX(400%); }
+.bottom-nav:not(:has(.nav-item.active)) .nav-indicator { opacity: 0; }
+
+/* iOS-style page transitions (View Transitions API) */
+::view-transition-group(root) { animation-duration: .5s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .5s; animation-timing-function: var(--spring-soft); }
+html[data-nav="push"]::view-transition-old(root) { animation-name: vt-out-left; }
+html[data-nav="push"]::view-transition-new(root) { animation-name: vt-in-right; }
+html[data-nav="back"]::view-transition-old(root) { animation-name: vt-out-right; z-index: 2; }
+html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-left; }
+html[data-nav="tab"]::view-transition-old(root) { animation: vt-fade-out .22s ease both; }
+html[data-nav="tab"]::view-transition-new(root) { animation: vt-fade-in .32s ease both; }
+@keyframes vt-in-right { from { transform: translateX(100%); box-shadow: -12px 0 30px rgba(0,0,0,.25); } }
+@keyframes vt-out-left { to { transform: translateX(-28%); opacity: .6; } }
+@keyframes vt-in-left { from { transform: translateX(-28%); opacity: .6; } }
+@keyframes vt-out-right { to { transform: translateX(100%); } }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; transform: scale(.985); } }
+::view-transition-group(tabbar) { animation: none; }
+
+/* Reduced motion: transitions become simple fades */
+@media (prefers-reduced-motion: reduce) {
+    html[data-nav]::view-transition-old(root), html[data-nav]::view-transition-new(root) { animation: vt-fade-out .15s ease both; }
+    html[data-nav]::view-transition-new(root) { animation-name: vt-fade-in; }
+    .sheet { animation: fade .2s ease both; }
+}
