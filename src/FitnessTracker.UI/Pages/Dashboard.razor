@@ -144,7 +144,9 @@
                 </section>
             }
 
-            <section class="card">
+            @if (_details)
+            {
+            <section class="card fade-in">
                 <div class="card-head"><h2>Neueste Rekorde</h2><Icon Name="trophy" Class="muted" /></div>
                 @if (_prs.Count == 0)
                 {
@@ -166,6 +168,7 @@
                     </ul>
                 }
             </section>
+            }
 
             <section class="card">
                 <div class="card-head">
@@ -191,35 +194,44 @@
     private List<GoalWithStatus> _goals = [];
     private MonthSummary? _lastMonth;
     private DateOnly _today;
-    private int _thisWeek, _streak;
+    private int _streak;
+    private bool _details;
     private int? _weeklyTarget;
     private WeeklyRings? _rings;
 
     protected override async Task OnInitializedAsync()
     {
+        // Phase 1: what is above the fold (start button, rings, recovery) – rendered right away.
         var exercises = await ExerciseService.GetAllAsync(includeArchived: true);
         _names = exercises.ToDictionary(e => e.Id, e => e.Name);
         var workouts = await Workouts.GetAllAsync();
         _today = Workouts.Today;
         _active = workouts.Where(w => !w.IsCompleted).MaxBy(w => w.StartedAt);
         _next = State.Settings.PlanMode == PlanMode.Rotation ? await Templates.GetNextInRotationAsync() : null;
-        _thisWeek = ConsistencyAnalyzer.WorkoutsInWeek(workouts, _today);
         _streak = ConsistencyAnalyzer.WeeklyStreak(workouts, _today);
         _weeks = VolumeAnalyzer.WeeklyVolumeByMuscleGroup(workouts, exercises, _today, 8);
-        _prs = PersonalRecordAnalyzer.GetRecordEvents(workouts).Take(5).ToList();
-        _stagnant = StagnationDetector.StagnantExercises(workouts);
         _muscles = MuscleOverview.ForWeek(workouts, exercises, _today);
         _recovery = MuscleRecovery.Compute(workouts, exercises, DateTime.Now);
         var allGoals = await GoalSvc.GetWithStatusAsync();
         _weeklyTarget = allGoals.FirstOrDefault(g => g.Goal.Type == GoalType.WorkoutsPerWeek) is { } wg ? (int)wg.Goal.TargetValue : null;
         _goals = allGoals.Where(g => g.Goal.Type != GoalType.WorkoutsPerWeek && !g.Status.Reached).Take(2).ToList();
         _rings = ActivityRings.ForWeek(workouts, _today, State.Settings, _weeklyTarget);
+        _workouts = workouts;
+
+        // Phase 2: records, plateaus and the monthly review need the full history. Let the browser
+        // paint phase 1 first, then compute them from one shared session index.
+        StateHasChanged();
+        await Task.Delay(1);
+        var index = Sessions.ByExercise(workouts);
+        var events = PersonalRecordAnalyzer.GetRecordEvents(index);
+        _prs = events.Take(5).ToList();
+        _stagnant = StagnationDetector.StagnantExercises(index);
         if (_today.Day <= 7)
         {
             var prev = new DateOnly(_today.Year, _today.Month, 1).AddMonths(-1);
-            _lastMonth = MonthlyReview.For(workouts, exercises, prev.Year, prev.Month);
+            _lastMonth = MonthlyReview.For(workouts, events, prev.Year, prev.Month);
         }
-        _workouts = workouts;
+        _details = true;
     }
 
     private bool NeedsBackup =>

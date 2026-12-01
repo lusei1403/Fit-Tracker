@@ -33,7 +33,7 @@
     }
     else
     {
-        @foreach (var month in _history.GroupBy(w => new DateTime(w.StartedAt.Year, w.StartedAt.Month, 1)))
+        @foreach (var month in _history.Take(_limit).GroupBy(w => new DateTime(w.StartedAt.Year, w.StartedAt.Month, 1)))
         {
             <div class="section-label">@Format.MonthYear(month.Key.Year, month.Key.Month)</div>
             <ul class="list">
@@ -73,6 +73,17 @@
     {
         _names = (await ExerciseService.GetAllAsync(includeArchived: true)).ToDictionary(e => e.Id, e => e.Name);
         _history = await Workouts.GetHistoryAsync();
+    }
+
+    // Long histories: paint the first rows right away, the rest just after.
+    private int _limit = 25;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_history is null || _limit >= _history.Count) return;
+        await Task.Delay(1);
+        _limit = int.MaxValue;
+        StateHasChanged();
     }
 
     private string Name(Guid id) => _names.GetValueOrDefault(id, "Unbekannt");

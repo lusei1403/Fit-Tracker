@@ -23,8 +23,7 @@
     }
     else if (Tab == "uebungen")
     {
-        var cards = ExerciseOverview.Build(_workouts, _exercises, _range, _today);
-        var stats = PeriodSummary.For(_workouts, _range, _today);
+        var (cards, stats) = Overview();
         <div class="tab-pane" @key="@($"u-{_range}")">
         <section class="card">
             <div class="card-head"><h2>Überblick</h2><span class="muted small">@(stats.Previous is null ? "gesamt" : "vs. Zeitraum davor")</span></div>
@@ -170,10 +169,29 @@
             Nav.NavigateTo($"progress/{id}", replace: true); // old links
             return;
         }
+        if (_workouts is not null) return;
+        // Load everything first and assign together, so the page renders (and computes) once.
+        var workouts = await Workouts.GetAllAsync();
+        var exercises = await ExerciseService.GetAllAsync(includeArchived: true);
+        var measurements = await Measurements.GetAllAsync();
         _today = Workouts.Today;
-        _workouts ??= await Workouts.GetAllAsync();
-        if (_exercises.Count == 0) _exercises = await ExerciseService.GetAllAsync(includeArchived: true);
-        _measurements = await Measurements.GetAllAsync();
+        (_exercises, _measurements, _workouts) = (exercises, measurements, workouts);
+    }
+
+    // Re-renders (tabs, taps) reuse the overview of the selected range instead of recomputing it.
+    private (TimeRange Range, IReadOnlyList<ExerciseCard> Cards, PeriodStats Stats)? _overview;
+    private IReadOnlyDictionary<Guid, IReadOnlyList<ExerciseSession>>? _index;
+    private IReadOnlyList<PersonalRecordEvent>? _events;
+
+    private (IReadOnlyList<ExerciseCard> Cards, PeriodStats Stats) Overview()
+    {
+        if (_overview is not { } o || o.Range != _range)
+        {
+            _index ??= Sessions.ByExercise(_workouts!);
+            _events ??= PersonalRecordAnalyzer.GetRecordEvents(_index);
+            _overview = o = (_range, ExerciseOverview.Build(_index, _exercises, _range, _today), PeriodSummary.For(_workouts!, _events, _range, _today));
+        }
+        return (o.Cards, o.Stats);
     }
 
     private void SetRange(TimeRange r) => _range = r;

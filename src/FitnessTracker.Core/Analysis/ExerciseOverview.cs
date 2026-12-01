@@ -14,10 +14,14 @@ public static class ExerciseOverview
 
     /// <summary>One card per exercise trained in the range, most recently trained first.</summary>
     public static IReadOnlyList<ExerciseCard> Build(
-        IReadOnlyList<Workout> workouts, IEnumerable<Exercise> exercises, TimeRange range, DateOnly today)
+        IReadOnlyList<Workout> workouts, IEnumerable<Exercise> exercises, TimeRange range, DateOnly today) =>
+        Build(Sessions.ByExercise(workouts), exercises, range, today);
+
+    /// <param name="index">A prebuilt <see cref="Sessions.ByExercise"/> index.</param>
+    public static IReadOnlyList<ExerciseCard> Build(
+        IReadOnlyDictionary<Guid, IReadOnlyList<ExerciseSession>> index, IEnumerable<Exercise> exercises, TimeRange range, DateOnly today)
     {
         var from = TimeRanges.From(range, today);
-        var index = Sessions.ByExercise(workouts);
         var cards = new List<ExerciseCard>();
         foreach (var ex in exercises)
         {

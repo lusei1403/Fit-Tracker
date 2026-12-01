@@ -73,4 +73,33 @@ public class PersonalRecordAnalyzerTests
         Assert.All(events, e => Assert.Equal(Squat.Id, e.ExerciseId));
         Assert.Equal(2, events.Count); // heaviest + e1RM (reps equal)
     }
+
+    [Fact]
+    public void Event_sets_break_ties_within_a_session()
+    {
+        var w1 = Workout(Day(2026, 3, 1), Bench, (100, 5));
+        var w2 = Workout(Day(2026, 3, 8), Bench, (110, 3), (110, 6), (90, 6));
+
+        var events = PersonalRecordAnalyzer.GetRecordEvents([w1, w2]);
+
+        var heaviest = events.Single(e => e.Type == RecordType.HeaviestWeight).Set;
+        Assert.Equal((110m, 6), (heaviest.WeightKg, heaviest.Reps)); // equal weight → more reps
+        var reps = events.Single(e => e.Type == RecordType.MostReps).Set;
+        Assert.Equal((110m, 6), (reps.WeightKg, reps.Reps));         // equal reps → more weight
+        Assert.Equal(132m, events.Single(e => e.Type == RecordType.BestEstimatedOneRepMax).Value);
+    }
+
+    [Fact]
+    public void Shared_index_overloads_match_workout_overloads()
+    {
+        var workouts = Enumerable.Range(0, 12)
+            .Select(i => Workout(Day(2026, 1, 1).AddDays(i * 4), (Bench, [(100m + i % 5, 5 + i % 3)]), (Squat, [(140m, 5)])))
+            .ToArray();
+        var index = Sessions.ByExercise(workouts);
+
+        Assert.Equal(PersonalRecordAnalyzer.GetRecordEvents(workouts), PersonalRecordAnalyzer.GetRecordEvents(index));
+        Assert.Equal(StagnationDetector.StagnantExercises(workouts), StagnationDetector.StagnantExercises(index));
+        var events = PersonalRecordAnalyzer.GetRecordEvents(workouts);
+        Assert.Equal(MonthlyReview.For(workouts, Array.Empty<FitnessTracker.Core.Models.Exercise>(), 2026, 2).Records, MonthlyReview.For(workouts, events, 2026, 2).Records);
+    }
 }

@@ -54,13 +54,13 @@ public static class Achievements
                 t * 1000m, total, volumeDates.TryGetValue(t, out var d) ? d : null));
 
         // Records
-        var records = PersonalRecordAnalyzer.GetRecordEvents(done).OrderBy(e => e.Set.Date).ToList();
+        var index = Sessions.ByExercise(done);
+        var records = PersonalRecordAnalyzer.GetRecordEvents(index).OrderBy(e => e.Set.Date).ToList();
         foreach (var n in new[] { 10, 50 })
             list.Add(Threshold($"records-{n}", $"{n} Rekorde", $"{n} persönliche Bestleistungen aufgestellt", "trophy",
                 n, records.Count, records.Count >= n ? records[n - 1].Set.Date : null));
 
         // Strength clubs (heaviest single set)
-        var index = Sessions.ByExercise(done);
         foreach (var (id, kg, title) in new[] { (BenchId, 100m, "100-kg-Bankdrücken"), (SquatId, 140m, "140-kg-Kniebeuge"), (DeadliftId, 180m, "180-kg-Kreuzheben") })
         {
             var sessions = index.GetValueOrDefault(id) ?? [];

@@ -39,9 +39,13 @@ public static class StagnationDetector
     }
 
     /// <summary>Ids of all exercises currently flagged as stagnant.</summary>
-    public static IReadOnlyList<Guid> StagnantExercises(IEnumerable<Workout> workouts, int window = DefaultWindow)
+    public static IReadOnlyList<Guid> StagnantExercises(IEnumerable<Workout> workouts, int window = DefaultWindow) =>
+        StagnantExercises(Sessions.ByExercise(workouts), window);
+
+    /// <inheritdoc cref="StagnantExercises(IEnumerable{Workout}, int)"/>
+    public static IReadOnlyList<Guid> StagnantExercises(IReadOnlyDictionary<Guid, IReadOnlyList<ExerciseSession>> sessions, int window = DefaultWindow)
     {
-        return Sessions.ByExercise(workouts)
+        return sessions
             .Where(kv => Analyze(kv.Value, window).IsStagnant)
             .Select(kv => kv.Key)
             .ToList();

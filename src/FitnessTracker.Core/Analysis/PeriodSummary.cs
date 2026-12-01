@@ -11,10 +11,13 @@ public sealed record RegionShare(BodyRegion Region, int Sets, decimal Percent);
 
 public static class PeriodSummary
 {
-    public static PeriodStats For(IReadOnlyList<Workout> workouts, TimeRange range, DateOnly today)
+    public static PeriodStats For(IReadOnlyList<Workout> workouts, TimeRange range, DateOnly today) =>
+        For(workouts, PersonalRecordAnalyzer.GetRecordEvents(workouts), range, today);
+
+    /// <param name="events">Precomputed record events of the same workouts.</param>
+    public static PeriodStats For(IReadOnlyList<Workout> workouts, IReadOnlyList<PersonalRecordEvent> events, TimeRange range, DateOnly today)
     {
         var from = TimeRanges.From(range, today);
-        var events = PersonalRecordAnalyzer.GetRecordEvents(workouts);
         if (from is not { } f) return Build(workouts, events, DateOnly.MinValue, today, null);
         var length = today.DayNumber - f.DayNumber;
         var previous = Build(workouts, events, f.AddDays(-length), f.AddDays(-1), null);
