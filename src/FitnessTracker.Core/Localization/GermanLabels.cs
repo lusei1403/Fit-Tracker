@@ -68,4 +68,16 @@ public static class GermanLabels
         SetType.Drop => "Dropsatz",
         _ => "Arbeitssatz",
     };
+
+    public static string Of(RankTier t) => t switch
+    {
+        RankTier.Novice => "Neuling",
+        RankTier.Bronze => "Bronze",
+        RankTier.Silver => "Silber",
+        RankTier.Gold => "Gold",
+        RankTier.Platinum => "Platin",
+        RankTier.Diamond => "Diamant",
+        RankTier.Elite => "Elite",
+        _ => t.ToString(),
+    };
 }

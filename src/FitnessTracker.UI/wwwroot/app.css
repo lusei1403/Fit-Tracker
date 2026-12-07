@@ -709,3 +709,79 @@ main > .boot { min-height: 80dvh; }
     .sk { animation: none; }
     .boot-bar.indeterminate .boot-bar-fill { animation-duration: 2.4s; }
 }
+
+/* ---- Ranks, level and challenges -------------------------------------------------------- */
+:root {
+    --tier-0: #5C6156; --tier-1: #C9875A; --tier-2: #AEB8C4; --tier-3: #E9C24A;
+    --tier-4: #4FD1C1; --tier-5: #7FA6FF; --tier-6: var(--accent);
+}
+.tier-0 { --tier: var(--tier-0); } .tier-1 { --tier: var(--tier-1); } .tier-2 { --tier: var(--tier-2); } .tier-3 { --tier: var(--tier-3); }
+.tier-4 { --tier: var(--tier-4); } .tier-5 { --tier: var(--tier-5); } .tier-6 { --tier: var(--tier-6); }
+
+.rank-badge { display: inline-flex; flex: none; line-height: 0; }
+.rank-badge .rb-outer { fill: var(--tier); }
+.rank-badge .rb-inner { fill: color-mix(in srgb, var(--tier) 45%, #0E0F0C); }
+.rank-badge text { fill: #fff; font-family: var(--font-display, 'Barlow Condensed', sans-serif); font-weight: 800; font-size: 17px; }
+.rank-badge.tier-0 text { fill: #C9CCC3; }
+
+.rank-hero { display: flex; align-items: center; gap: 18px; }
+.rank-hero-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.rank-hero-title { font-size: 2.2rem; line-height: 1; }
+.rank-hero-badge svg { filter: drop-shadow(0 4px 14px color-mix(in srgb, var(--tier) 45%, transparent)); animation: badge-in .6s var(--spring) backwards; }
+@keyframes badge-in { from { transform: scale(calc(1 - var(--move) * .4)) rotate(calc(var(--move) * -12deg)); opacity: 0; } }
+
+.tier-bar { width: 100%; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.tier-bar.sm { height: 5px; margin: 6px 0 4px; }
+.tier-bar > div { height: 100%; border-radius: inherit; background: var(--tier); transition: width .5s var(--ease-out); }
+.goal-bar.sm { height: 5px; margin-top: 6px; }
+
+.level-card { display: flex; align-items: center; gap: 16px; }
+.level-main { flex: 1; min-width: 0; }
+.level-ring { --p: 0; flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(closest-side, var(--surface) 78%, transparent 80%), conic-gradient(var(--accent) calc(var(--p) * 1%), var(--surface-2) 0); }
+.level-ring .big-num { font-size: 1.6rem; }
+
+.challenge-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.challenge { display: flex; gap: 12px; align-items: flex-start; }
+.challenge-icon { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); }
+.challenge.done .challenge-icon { background: var(--accent); color: var(--accent-ink); }
+.challenge-head { display: flex; justify-content: space-between; gap: 8px; }
+.challenge.done strong { color: var(--accent-text, var(--accent)); }
+
+.bm-tier * { fill: var(--tier); }
+.tier-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; margin-top: 10px; font-size: .8rem; color: var(--muted); }
+.tier-legend .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; background: var(--tier); vertical-align: -1px; }
+
+.rank-list .rank-row { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); transition: background-color .3s ease; }
+.rank-list .rank-row:last-child { border-bottom: 0; }
+.rank-list .rank-row.selected { background: var(--surface-2); }
+.rank-row-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.rank-tier-name { font-family: var(--font-display, 'Barlow Condensed', sans-serif); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; font-size: .9rem; }
+.rank-next { margin-top: 2px; }
+
+.player-card { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
+.player-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.player-title { font-size: 1.4rem; line-height: 1.1; }
+.player-level { font-weight: 600; font-size: .85rem; color: var(--muted); }
+.player-challenges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mini-challenge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); font-size: .72rem; color: var(--muted); }
+.mini-challenge.done { background: var(--accent); color: var(--accent-ink); }
+
+.reward-card { text-align: left; }
+.reward-xp { font-size: 2.6rem; line-height: 1; color: var(--accent-text, var(--accent)); margin: 4px 0 6px; animation: badge-in .6s var(--spring) backwards; }
+.level-up { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 700; margin-bottom: 8px; animation: badge-in .6s var(--spring) .25s backwards; }
+.level-line { display: flex; align-items: center; gap: 10px; }
+.level-line .goal-bar { flex: 1; }
+.reward-bar > div { width: var(--to); animation: reward-fill 1s var(--ease-out) .3s backwards; }
+@keyframes reward-fill { from { width: var(--from); } }
+.reward-items { list-style: none; margin: 10px 0 0; padding: 0; }
+.reward-items li { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed var(--border); font-size: .9rem; }
+.reward-items li:last-child { border-bottom: 0; }
+.rank-ups { list-style: none; margin: 6px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rank-ups li { display: flex; align-items: center; gap: 6px; }
+.rank-ups li > span:last-child { margin-left: 6px; }
+.rank-up-new svg { animation: badge-in .7s var(--spring) .4s backwards; }
+
+@media (prefers-reduced-motion: reduce) { .reward-bar > div { animation: none; } }
+.sk-player { flex-direction: row; align-items: center; gap: 14px; }
+.sk-player .sk-circle.sm { width: 52px; height: 52px; }

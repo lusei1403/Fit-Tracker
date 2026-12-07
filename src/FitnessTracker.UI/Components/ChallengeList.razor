@@ -1,0 +1,36 @@
+@* This week's challenges with progress. *@
+<section class="card challenges @(Compact ? "compact" : "")">
+    <div class="card-head">
+        <h2>Wochen-Challenges</h2>
+        <span class="muted small">@Challenges.Count(c => c.Done)/@Challenges.Count · je +@Experience.XpPerChallenge XP</span>
+    </div>
+    <ul class="challenge-list">
+        @foreach (var c in Challenges)
+        {
+            <li class="challenge @(c.Done ? "done" : "")">
+                <span class="challenge-icon">
+                    @if (c.Done) { <Icon Name="check" Size="18" /> } else { <Icon Name="@c.Icon" Size="18" /> }
+                </span>
+                <div class="list-main">
+                    <div class="challenge-head"><strong>@c.Title</strong><span class="muted small num">@ValueText(c)</span></div>
+                    @if (!Compact) { <div class="muted small">@c.Description</div> }
+                    <div class="goal-bar sm"><div style="width: @((int)Math.Round(c.Progress * 100))%"></div></div>
+                </div>
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Challenge> Challenges { get; set; } = [];
+    [Parameter] public bool Compact { get; set; }
+
+    private static string Tonnes(decimal kg) => kg >= 1000 ? $"{Format.Decimal(kg / 1000m)} t" : $"{Format.Decimal(kg, "0")} kg";
+
+    private static string ValueText(Challenge c) => c.Id switch
+    {
+        "volume" => $"{Tonnes(Math.Min(c.Value, c.Target))} / {Tonnes(c.Target)}",
+        "long" => $"{(int)Math.Min(c.Value, c.Target)} / {(int)c.Target} min",
+        _ => $"{(int)Math.Min(c.Value, c.Target)}/{(int)c.Target}",
+    };
+}

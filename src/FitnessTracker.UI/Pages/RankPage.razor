@@ -1,0 +1,173 @@
+@page "/rang"
+@inject WorkoutService Workouts
+@inject ExerciseService ExerciseService
+@inject MeasurementService Measurements
+@inject AppState State
+
+<PageTitle>Rang &amp; Level</PageTitle>
+<div class="page">
+    <PageHeader Title="Rang & Level" BackHref="more" />
+
+    @if (_profile is null)
+    {
+        <Skeleton Kind="detail" />
+    }
+    else
+    {
+        var p = _profile;
+        <section class="card rank-hero">
+            @if (p.Ranks is { } r)
+            {
+                <RankBadge Tier="r.Overall.Tier" Size="84" Class="rank-hero-badge" />
+                <div class="rank-hero-main">
+                    <p class="eyebrow">Gesamtrang</p>
+                    <p class="display rank-hero-title">@GermanLabels.Of(r.Overall.Tier)</p>
+                    <div class="tier-bar tier-@((int)r.Overall.Tier)" role="progressbar" aria-label="Fortschritt zum nächsten Rang" aria-valuenow="@Pct(r.Overall.Progress)" aria-valuemin="0" aria-valuemax="100">
+                        <div style="width: @Pct(r.Overall.Progress)%"></div>
+                    </div>
+                    <p class="muted small">@NextOverallText(r)</p>
+                </div>
+            }
+            else
+            {
+                <RankBadge Tier="RankTier.Novice" Size="84" Class="rank-hero-badge" />
+                <div class="rank-hero-main">
+                    <p class="eyebrow">Gesamtrang</p>
+                    <p class="display rank-hero-title">Noch offen</p>
+                    <p class="muted small">Ränge vergleichen deine Kraft mit deinem Körpergewicht.</p>
+                    <a class="btn btn-primary btn-sm" href="koerper/neu">Körpergewicht eintragen</a>
+                </div>
+            }
+        </section>
+
+        <section class="card level-card">
+            <div class="level-ring" style="--p: @Pct(p.Level.Progress)">
+                <span class="big-num">@p.Level.Level</span>
+            </div>
+            <div class="level-main">
+                <p class="eyebrow">Level</p>
+                <div class="goal-bar"><div style="width: @Pct(p.Level.Progress)%"></div></div>
+                <p class="muted small num">@Format.Decimal(p.Level.XpIntoLevel, "#,0") / @Format.Decimal(p.Level.XpForNextLevel, "#,0") XP bis Level @(p.Level.Level + 1) · gesamt @Format.Decimal(p.Level.TotalXp, "#,0") XP</p>
+            </div>
+        </section>
+
+        <ChallengeList Challenges="p.Challenges" />
+
+        @if (p.Ranks is { } ranks)
+        {
+            <section class="card">
+                <div class="card-head"><h2>Muskelränge</h2><span class="muted small">tippen für Details</span></div>
+                <BodyMap Paint="PaintTier" Selected="_selected" OnSelect="Select" />
+                <div class="tier-legend" aria-hidden="true">
+                    @foreach (var t in Enum.GetValues<RankTier>())
+                    {
+                        <span><span class="swatch tier-@((int)t)"></span>@GermanLabels.Of(t)</span>
+                    }
+                </div>
+            </section>
+
+            <ul class="list card-list rank-list">
+                @foreach (var m in ranks.Muscles.OrderByDescending(m => m.Score.Value))
+                {
+                    <li id="rang-@m.Muscle" class="rank-row @(_selected == m.Muscle ? "selected" : "")">
+                        <RankBadge Tier="m.Score.Tier" Size="40" />
+                        <div class="list-main">
+                            <div class="rank-row-head">
+                                <span class="list-title">@Format.Enum(m.Muscle)</span>
+                                <span class="rank-tier-name">@GermanLabels.Of(m.Score.Tier)</span>
+                            </div>
+                            @if (m.Best is { } best)
+                            {
+                                <div class="tier-bar sm tier-@((int)m.Score.Tier)"><div style="width: @Pct(m.Score.Progress)%"></div></div>
+                                <div class="muted small">@Name(best.ExerciseId) · e1RM @Format.Weight(best.E1RmKg, State.Unit) · @Format.Decimal(best.Ratio)× KG</div>
+                                <div class="small rank-next">@NextText(best, m.Score.Tier, ranks.BodyWeightKg)</div>
+                            }
+                            else
+                            {
+                                <div class="muted small">In den letzten 12 Monaten nicht trainiert.</div>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+
+            <section class="card stack">
+                <h2>So entstehen die Ränge</h2>
+                <p class="muted small">Pro Übung zählt dein bestes geschätztes 1RM der letzten 12 Monate, geteilt durch dein Körpergewicht
+                    (@Format.Weight(ranks.BodyWeightKg, State.Unit), letzte Messung). Bei Körpergewichtsübungen zählt dein Körpergewicht mit.
+                    Jede Muskelgruppe bekommt den Rang ihrer stärksten Übung, der Gesamtrang ist der Durchschnitt aller zehn Gruppen –
+                    ausgewogenes Training zahlt sich aus.</p>
+                <div class="field">
+                    <span>Vergleichswerte</span>
+                    <div class="segmented" role="radiogroup" aria-label="Vergleichswerte">
+                        <button role="radio" aria-checked="@Aria(State.Settings.RankStandard == RankStandard.Men)" class="@(State.Settings.RankStandard == RankStandard.Men ? "active" : "")" @onclick="() => SetStandardAsync(RankStandard.Men)">Männer</button>
+                        <button role="radio" aria-checked="@Aria(State.Settings.RankStandard == RankStandard.Women)" class="@(State.Settings.RankStandard == RankStandard.Women ? "active" : "")" @onclick="() => SetStandardAsync(RankStandard.Women)">Frauen</button>
+                    </div>
+                </div>
+            </section>
+        }
+    }
+</div>
+
+@code {
+    private PlayerProfile? _profile;
+    private IReadOnlyList<Workout> _workouts = [];
+    private IReadOnlyList<Exercise> _exercises = [];
+    private IReadOnlyList<BodyMeasurement> _measurements = [];
+    private Dictionary<Guid, string> _names = new();
+    private MuscleGroup? _selected;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _exercises = await ExerciseService.GetAllAsync(includeArchived: true);
+        _names = _exercises.ToDictionary(e => e.Id, e => e.Name);
+        _workouts = await Workouts.GetAllAsync();
+        _measurements = await Measurements.GetAllAsync();
+        Build();
+    }
+
+    private void Build() =>
+        _profile = PlayerProfile.Build(_workouts, _exercises, _measurements, State.Settings, Workouts.Today);
+
+    private async Task SetStandardAsync(RankStandard standard)
+    {
+        await State.UpdateSettingsAsync(s => s.RankStandard = standard);
+        Build();
+    }
+
+    private void Select(MuscleGroup m) => _selected = _selected == m ? null : m;
+
+    private (string Class, string Label) PaintTier(MuscleGroup m)
+    {
+        var rank = _profile?.Ranks?.Muscles.FirstOrDefault(x => x.Muscle == m);
+        if (rank is null) return ("bm-neutral", Format.Enum(m));
+        var cls = rank.Best is null ? "bm-neutral" : $"bm-tier tier-{(int)rank.Score.Tier}";
+        return (cls, $"{Format.Enum(m)}: {GermanLabels.Of(rank.Score.Tier)}");
+    }
+
+    private static int Pct(double fraction) => (int)Math.Round(Math.Clamp(fraction, 0, 1) * 100);
+
+    private string Name(Guid id) => _names.GetValueOrDefault(id, "Unbekannt");
+
+    private static string NextOverallText(RankReport r)
+    {
+        if (r.Overall.Tier == RankTier.Elite) return "Höchster Rang erreicht.";
+        var next = (RankTier)((int)r.Overall.Tier + 1);
+        var weakest = r.Muscles.OrderBy(m => m.Score.Value).Take(2).Select(m => Format.Enum(m.Muscle));
+        return $"{Pct(r.Overall.Progress)} % bis {GermanLabels.Of(next)} · am meisten bringt: {string.Join(", ", weakest)}";
+    }
+
+    private string NextText(LiftRank best, RankTier tier, decimal bodyWeight)
+    {
+        if (best.NextTierE1RmKg is not { } target) return "Höchster Rang erreicht.";
+        var next = GermanLabels.Of((RankTier)((int)tier + 1));
+        if (best.BodyweightBased)
+        {
+            var reps = StrengthRanks.RepsAtBodyweight(target, bodyWeight);
+            return reps is { } n
+                ? $"{next}: {n} Wdh. mit Körpergewicht"
+                : $"{next}: e1RM {Format.Weight(target, State.Unit)} (mit Zusatzgewicht)";
+        }
+        return $"{next}: e1RM {Format.Weight(target, State.Unit)} (+{Format.Weight(target - best.E1RmKg, State.Unit)})";
+    }
+}

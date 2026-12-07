@@ -1,0 +1,15 @@
+@* Hexagon emblem in the colour of a rank tier, with the tier's initial. *@
+<span class="rank-badge tier-@((int)Tier) @Class" style="--size: @(Size)px" title="@GermanLabels.Of(Tier)" aria-hidden="@(Decorative ? "true" : null)">
+    <svg viewBox="0 0 40 46" width="@Size" height="@(Size * 46 / 40)">
+        <path class="rb-outer" d="M20 1.5 37.5 11.6v22.8L20 44.5 2.5 34.4V11.6Z" />
+        <path class="rb-inner" d="M20 7 32.7 14.4v17.2L20 39 7.3 31.6V14.4Z" />
+        <text x="20" y="28.5" text-anchor="middle">@GermanLabels.Of(Tier)[..1]</text>
+    </svg>
+</span>
+
+@code {
+    [Parameter, EditorRequired] public RankTier Tier { get; set; }
+    [Parameter] public int Size { get; set; } = 40;
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public bool Decorative { get; set; } = true;
+}

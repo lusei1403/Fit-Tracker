@@ -68,5 +68,6 @@ public static class ModelCloning
         WeeklyWorkoutTarget = s.WeeklyWorkoutTarget,
         WeeklySetTarget = s.WeeklySetTarget,
         WeeklyMinuteTarget = s.WeeklyMinuteTarget,
+        RankStandard = s.RankStandard,
     };
 }

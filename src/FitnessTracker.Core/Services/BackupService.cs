@@ -148,6 +148,7 @@ public class BackupService(
             if (s.BarWeightKg is < 0 or > 100) errors.Add("Einstellungen: ungültiges Stangengewicht.");
             if (s.WeeklyWorkoutTarget is < 0 or > 14 || s.WeeklySetTarget is < 0 or > 500 || s.WeeklyMinuteTarget is < 0 or > 3000)
                 errors.Add("Einstellungen: ungültige Wochenziele.");
+            if (!Enum.IsDefined(s.RankStandard)) errors.Add("Einstellungen: ungültige Vergleichsgruppe.");
             s.RotationOrder ??= new();
         }
 
@@ -218,6 +219,7 @@ public class BackupService(
                 current.WeeklyWorkoutTarget = imported.WeeklyWorkoutTarget;
                 current.WeeklySetTarget = imported.WeeklySetTarget;
                 current.WeeklyMinuteTarget = imported.WeeklyMinuteTarget;
+                current.RankStandard = imported.RankStandard;
                 current.RotationOrder = mode == ImportMode.Replace
                     ? imported.RotationOrder.ToList()
                     : current.RotationOrder.Concat(imported.RotationOrder).Distinct().ToList();

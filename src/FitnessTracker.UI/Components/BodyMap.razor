@@ -70,7 +70,10 @@
 </div>
 
 @code {
-    [Parameter, EditorRequired] public IReadOnlyList<MuscleRecoveryState> States { get; set; } = [];
+    [Parameter] public IReadOnlyList<MuscleRecoveryState> States { get; set; } = [];
+
+    /// <summary>Optional colouring instead of recovery (e.g. rank tiers): CSS class and label per muscle.</summary>
+    [Parameter] public Func<MuscleGroup, (string Class, string Label)>? Paint { get; set; }
     [Parameter] public bool Compact { get; set; }
     [Parameter] public MuscleGroup? Selected { get; set; }
     [Parameter] public EventCallback<MuscleGroup> OnSelect { get; set; }
@@ -97,8 +100,9 @@
     private RenderFragment Part(MuscleGroup m, RenderFragment shapes) => __builder =>
     {
         var st = StateOf(m);
-        var cls = st is null ? "bm-neutral" : StatusClass(st.Status);
-        var label = st is null ? Format.Enum(m) : $"{Format.Enum(m)}: {st.Percent} % erholt";
+        var paint = Paint?.Invoke(m);
+        var cls = paint?.Class ?? (st is null ? "bm-neutral" : StatusClass(st.Status));
+        var label = paint?.Label ?? (st is null ? Format.Enum(m) : $"{Format.Enum(m)}: {st.Percent} % erholt");
         <g class="bm-part @cls @(Selected == m ? "selected" : "")" role="button" tabindex="@(Compact ? "-1" : "0")" aria-label="@label"
            @onclick="() => OnSelect.InvokeAsync(m)" @onkeydown="e => KeyAsync(e, m)">
             <title>@label</title>

@@ -54,3 +54,22 @@ public enum ThemePreference
     Light,
     Dark,
 }
+
+/// <summary>Which strength standards the ranks compare against.</summary>
+public enum RankStandard
+{
+    Men,
+    Women,
+}
+
+/// <summary>Strength rank tiers, lowest first.</summary>
+public enum RankTier
+{
+    Novice,
+    Bronze,
+    Silver,
+    Gold,
+    Platinum,
+    Diamond,
+    Elite,
+}

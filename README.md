@@ -13,6 +13,10 @@ PWA, works offline and keeps all data on the device. There are no accounts or se
 - **Body and goals:** weight, body fat and circumferences with charts; goals for e1RM, heaviest weight, body weight and workouts per week
 - **Calendar, muscle overview and monthly review:** training days per month, sets per body region against your own 4-week average, and month-over-month comparison
 - **History:** browse, edit and delete past workouts
+- **Ranks, level and challenges:** a strength rank (Neuling → Bronze … Diamant → Elite) per muscle group and overall, from your best
+  e1RM of the last 12 months relative to body weight (men's or women's standards), shown on the body figure. XP for sets, workouts,
+  records and three weekly challenges; after each workout you see the XP earned, level-ups and rank-ups. Everything is derived
+  from your history, so nothing extra is stored.
 - **Backup:** export and import all data as JSON (merge or replace; format v2, v1 still imports)
 - Dark (default) and light theme, kg/lb, and installable to the home screen
 

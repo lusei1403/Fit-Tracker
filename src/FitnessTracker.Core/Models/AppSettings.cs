@@ -27,4 +27,7 @@ public class AppSettings
     public int WeeklyWorkoutTarget { get; set; } = 3;
     public int WeeklySetTarget { get; set; } = 60;
     public int WeeklyMinuteTarget { get; set; } = 180;
+
+    /// <summary>Strength standards used for the ranks.</summary>
+    public RankStandard RankStandard { get; set; } = RankStandard.Men;
 }

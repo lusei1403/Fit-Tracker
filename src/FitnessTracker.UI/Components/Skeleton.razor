@@ -14,6 +14,12 @@
             </div>
             <div class="sk-card"><div class="sk sk-line w30"></div><div class="sk sk-block"></div></div>
             break;
+        case "player":
+            <div class="sk-card sk-player">
+                <div class="sk sk-circle sm"></div>
+                <div class="sk-col"><div class="sk sk-line w40"></div><div class="sk sk-line sm w80"></div><div class="sk sk-line sm w60"></div></div>
+            </div>
+            break;
         case "list":
             <div class="sk-card sk-list">
                 @for (var i = 0; i < Count; i++)
@@ -44,7 +50,7 @@
 </div>
 
 @code {
-    /// <summary>dashboard, list, grid, detail or cards (default).</summary>
+    /// <summary>dashboard, player, list, grid, detail or cards (default).</summary>
     [Parameter] public string Kind { get; set; } = "cards";
     [Parameter] public int Count { get; set; } = 3;
 }

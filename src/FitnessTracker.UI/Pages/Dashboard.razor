@@ -3,6 +3,7 @@
 @inject ExerciseService ExerciseService
 @inject TemplateService Templates
 @inject GoalService GoalSvc
+@inject MeasurementService Measurements
 @inject AppState State
 @inject NavigationManager Nav
 
@@ -57,6 +58,34 @@
             </div>
             <a class="week-strip-link" href="history?ansicht=kalender" aria-label="Kalender öffnen"><WeekStrip Workouts="_workouts" Today="_today" /></a>
         </section>
+
+        @if (!_details)
+        {
+            <Skeleton Kind="player" />
+        }
+        else
+        {
+            @if (_profile is { } pf)
+            {
+                <a class="card player-card" href="rang">
+                    <RankBadge Tier="@(pf.Ranks?.Overall.Tier ?? RankTier.Novice)" Size="52" />
+                    <div class="list-main">
+                        <div class="player-head">
+                            <span class="display player-title">@(pf.Ranks is { } rk ? GermanLabels.Of(rk.Overall.Tier) : "Rang offen")</span>
+                            <span class="player-level">Level @pf.Level.Level</span>
+                        </div>
+                        <div class="goal-bar sm"><div style="width: @((int)Math.Round(pf.Level.Progress * 100))%"></div></div>
+                        <div class="player-challenges">
+                            @foreach (var c in pf.Challenges)
+                            {
+                                <span class="mini-challenge @(c.Done ? "done" : "")" title="@c.Title"><Icon Name="@(c.Done ? "check" : c.Icon)" Size="14" /> @c.Title</span>
+                            }
+                        </div>
+                    </div>
+                    <Icon Name="chevron-right" Class="muted" />
+                </a>
+            }
+        }
 
         @if (_today.Day <= 7 && _lastMonthWorkouts > 0)
         {
@@ -202,6 +231,7 @@
     private DateOnly _today;
     private int _streak;
     private bool _details;
+    private PlayerProfile? _profile;
     private int? _weeklyTarget;
     private WeeklyRings? _rings;
 
@@ -233,6 +263,7 @@
         var index = Sessions.ByExercise(workouts);
         var events = PersonalRecordAnalyzer.GetRecordEvents(index);
         _prs = events.Take(5).ToList();
+        _profile = PlayerProfile.Build(workouts, exercises, await Measurements.GetAllAsync(), State.Settings, _today, index, events);
         _stagnant = StagnationDetector.StagnantExercises(index);
         if (_today.Day <= 7 && _lastMonthWorkouts > 0)
             _lastMonthRecords = events.Count(e => e.Set.Date.Year == _prevMonth.Year && e.Set.Date.Month == _prevMonth.Month);
