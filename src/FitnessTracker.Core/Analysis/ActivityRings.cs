@@ -18,7 +18,7 @@ public static class ActivityRings
         var week = DateHelpers.StartOfWeek(today);
         var done = workouts.Where(w => w.IsCompleted && DateHelpers.StartOfWeek(w.Date) == week).ToList();
         var sets = done.SelectMany(w => w.AllSets).Count(s => s.CountsForStats);
-        var minutes = (decimal)Math.Round(done.Sum(w => ((w.CompletedAt ?? w.StartedAt) - w.StartedAt).TotalMinutes));
+        var minutes = (decimal)Math.Round(done.Sum(w => w.Duration.TotalMinutes));
         return new WeeklyRings(
             Make(done.Count, workoutsPerWeekGoal ?? settings.WeeklyWorkoutTarget),
             Make(sets, settings.WeeklySetTarget),

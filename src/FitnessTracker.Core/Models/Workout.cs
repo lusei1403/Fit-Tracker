@@ -18,6 +18,12 @@ public class Workout
     /// <summary>The plan this workout was started from, if any.</summary>
     public Guid? TemplateId { get; set; }
 
+    /// <summary>Set while the workout is paused (local time the pause began).</summary>
+    public DateTime? PausedAt { get; set; }
+
+    /// <summary>Seconds spent in finished pauses; not counted as training time.</summary>
+    public int PausedSeconds { get; set; }
+
     public List<WorkoutExercise> Exercises { get; set; } = new();
 
     [JsonIgnore]
@@ -28,6 +34,22 @@ public class Workout
 
     [JsonIgnore]
     public IEnumerable<SetEntry> AllSets => Exercises.SelectMany(e => e.Sets);
+
+    [JsonIgnore]
+    public bool IsPaused => PausedAt is not null && !IsCompleted;
+
+    /// <summary>Training time up to <paramref name="now"/> (or the end), without pauses.</summary>
+    public TimeSpan ActiveDuration(DateTime now)
+    {
+        var end = CompletedAt ?? now;
+        var paused = PausedSeconds + (PausedAt is { } p && end > p ? (end - p).TotalSeconds : 0);
+        var t = end - StartedAt - TimeSpan.FromSeconds(paused);
+        return t < TimeSpan.Zero ? TimeSpan.Zero : t;
+    }
+
+    /// <summary>Training time of a finished workout without pauses (zero while in progress).</summary>
+    [JsonIgnore]
+    public TimeSpan Duration => CompletedAt is null ? TimeSpan.Zero : ActiveDuration(CompletedAt.Value);
 }
 
 /// <summary>One exercise performed within a workout (references <see cref="Exercise"/> by id).</summary>

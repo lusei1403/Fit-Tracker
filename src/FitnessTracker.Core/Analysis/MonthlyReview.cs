@@ -38,7 +38,7 @@ public static class MonthlyReview
             .OrderByDescending(g => g.Count())
             .Select(g => (Guid?)g.Key)
             .FirstOrDefault();
-        var duration = inMonth.Aggregate(TimeSpan.Zero, (t, w) => t + ((w.CompletedAt ?? w.StartedAt) - w.StartedAt));
+        var duration = inMonth.Aggregate(TimeSpan.Zero, (t, w) => t + w.Duration);
 
         return new MonthSummary(year, month, inMonth.Count, sets.Count, sets.Sum(x => x.s.Volume), duration, records, top, previous);
     }

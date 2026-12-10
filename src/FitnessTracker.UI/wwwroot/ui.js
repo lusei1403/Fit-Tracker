@@ -23,9 +23,9 @@ export function vibrate(pattern) {
 // Rest timer persistence: survives reloads and the app being killed.
 const REST_KEY = 'ft.rest';
 
-export function saveRest(endsAtMs, totalSeconds) {
+export function saveRest(endsAtMs, totalSeconds, pausedMs) {
     try {
-        if (endsAtMs) localStorage.setItem(REST_KEY, JSON.stringify({ endsAtMs, totalSeconds }));
+        if (endsAtMs) localStorage.setItem(REST_KEY, JSON.stringify({ endsAtMs, totalSeconds, pausedMs: typeof pausedMs === 'number' ? pausedMs : null }));
         else localStorage.removeItem(REST_KEY);
     } catch { /* storage unavailable: timer just won't survive a reload */ }
 }

@@ -108,9 +108,11 @@ public class WorkoutService(IWorkoutRepository workouts, IExerciseRepository exe
         await workouts.SaveAsync(workout);
     }
 
+    /// <summary>Checks a set off (or on again). Checking one off ends a pause: you are training again.</summary>
     public async Task SetCompletedAsync(Workout workout, SetEntry set, bool completed)
     {
         set.IsCompleted = completed;
+        if (completed) EndPause(workout, Now);
         await workouts.SaveAsync(workout);
     }
 
@@ -146,8 +148,31 @@ public class WorkoutService(IWorkoutRepository workouts, IExerciseRepository exe
         workout.Exercises.RemoveAll(e => e.Sets.Count == 0);
         Renumber(workout.Exercises.OrderBy(e => e.Order), (e, i) => e.Order = i);
         var now = Now;
+        EndPause(workout, now);
         workout.CompletedAt = now < workout.StartedAt ? workout.StartedAt : now;
         await SaveAsync(workout);
+    }
+
+    /// <summary>Pauses the running workout; the pause does not count as training time.</summary>
+    public async Task PauseAsync(Workout workout)
+    {
+        if (workout.IsCompleted || workout.PausedAt is not null) return;
+        workout.PausedAt = Now < workout.StartedAt ? workout.StartedAt : Now;
+        await workouts.SaveAsync(workout);
+    }
+
+    public async Task ResumeAsync(Workout workout)
+    {
+        if (workout.PausedAt is null) return;
+        EndPause(workout, Now);
+        await workouts.SaveAsync(workout);
+    }
+
+    private static void EndPause(Workout workout, DateTime now)
+    {
+        if (workout.PausedAt is not { } p) return;
+        workout.PausedSeconds += (int)Math.Max(0, (now - p).TotalSeconds);
+        workout.PausedAt = null;
     }
 
     /// <summary>Validates and saves a workout (used when editing history).</summary>

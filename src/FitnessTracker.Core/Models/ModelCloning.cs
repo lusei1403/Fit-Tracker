@@ -14,6 +14,8 @@ public static class ModelCloning
         CompletedAt = w.CompletedAt,
         Notes = w.Notes,
         TemplateId = w.TemplateId,
+        PausedAt = w.PausedAt,
+        PausedSeconds = w.PausedSeconds,
         Exercises = w.Exercises.Select(e => new WorkoutExercise
         {
             Id = e.Id,

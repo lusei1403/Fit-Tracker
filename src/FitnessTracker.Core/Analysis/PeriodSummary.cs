@@ -30,7 +30,7 @@ public static class PeriodSummary
         var sets = inRange.SelectMany(w => w.AllSets).Where(s => s.CountsForStats).ToList();
         var records = events.Where(e => e.Set.Date >= from && e.Set.Date <= to).Select(e => (e.ExerciseId, e.Set.WorkoutId)).Distinct().Count();
         var avg = inRange.Count == 0 ? TimeSpan.Zero
-            : TimeSpan.FromMinutes(inRange.Average(w => ((w.CompletedAt ?? w.StartedAt) - w.StartedAt).TotalMinutes));
+            : TimeSpan.FromMinutes(inRange.Average(w => w.Duration.TotalMinutes));
         return new PeriodStats(inRange.Count, sets.Count, sets.Sum(s => s.Volume), records, avg, previous);
     }
 

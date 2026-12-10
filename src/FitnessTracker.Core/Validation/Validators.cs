@@ -66,6 +66,9 @@ public static class WorkoutValidator
         var errors = new List<string>();
         if (workout.CompletedAt is { } end && end < workout.StartedAt)
             errors.Add("Das Training kann nicht vor seinem Start enden.");
+        if (workout.PausedSeconds < 0 || workout.PausedAt is { } p && p < workout.StartedAt
+            || workout.CompletedAt is { } e && e >= workout.StartedAt && workout.PausedSeconds > (e - workout.StartedAt).TotalSeconds + 1)
+            errors.Add("Ungültige Pausenzeit.");
         if ((workout.Notes?.Length ?? 0) > Limits.MaxNotesLength)
             errors.Add($"Notizen dürfen höchstens {Limits.MaxNotesLength} Zeichen haben.");
         foreach (var set in workout.AllSets)

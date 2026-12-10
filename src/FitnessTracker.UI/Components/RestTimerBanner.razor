@@ -7,7 +7,7 @@
 {
     <section class="rest-banner @(Timer.IsFinished ? "done" : "")" aria-label="Pausen-Timer" aria-live="polite">
         <div class="rest-main">
-            <p class="eyebrow rest-label">@(Timer.IsFinished ? "Pause vorbei" : "Pause")</p>
+            <p class="eyebrow rest-label">@(Timer.IsFinished ? "Pause vorbei" : Timer.IsPaused ? "Satzpause angehalten" : "Pause")</p>
             <p class="rest-time big-num" role="timer">@Format.Clock(Timer.Remaining)</p>
             <div class="rest-bar"><div style="width: @((Timer.Fraction * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></div></div>
         </div>
@@ -40,8 +40,8 @@
         _restored = true;
         if (Timer.EndsAt is null)
         {
-            var (endsAt, total) = await Ui.LoadRestAsync();
-            if (endsAt is not null) Timer.Restore(endsAt, total);
+            var (endsAt, total, paused) = await Ui.LoadRestAsync();
+            if (endsAt is not null) Timer.Restore(endsAt, total, paused);
         }
         _wasRunning = Timer.IsRunning;
     }
@@ -60,7 +60,7 @@
     private void OnChanged()
     {
         _wasRunning = Timer.IsRunning;
-        _ = Ui.SaveRestAsync(Timer.EndsAt, Timer.TotalSeconds);
+        _ = Ui.SaveRestAsync(Timer.EndsAt, Timer.TotalSeconds, Timer.PausedRemaining);
         InvokeAsync(StateHasChanged);
     }
 

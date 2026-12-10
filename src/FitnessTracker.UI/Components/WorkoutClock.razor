@@ -1,10 +1,10 @@
-@* Live elapsed time of the running workout, updated every second. *@
+@* Live training time of the running workout (pauses excluded), updated every second. *@
 @implements IDisposable
 
-<span class="workout-clock @Class" role="timer" aria-label="@($"Trainingsdauer {Text}")">@Text</span>
+<span class="workout-clock @Class @(Workout.IsPaused ? "paused" : "")" role="timer" aria-label="@($"Trainingsdauer {Text}{(Workout.IsPaused ? ", pausiert" : "")}")">@Text</span>
 
 @code {
-    [Parameter, EditorRequired] public DateTime Start { get; set; }
+    [Parameter, EditorRequired] public Workout Workout { get; set; } = default!;
     [Parameter] public string? Class { get; set; }
 
     private Timer? _tick;
@@ -13,8 +13,7 @@
     {
         get
         {
-            var t = DateTime.Now - Start;
-            if (t < TimeSpan.Zero) t = TimeSpan.Zero;
+            var t = Workout.ActiveDuration(DateTime.Now);
             return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes:00}:{t.Seconds:00}";
         }
     }

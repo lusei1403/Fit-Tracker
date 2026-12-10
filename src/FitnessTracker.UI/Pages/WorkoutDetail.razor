@@ -42,7 +42,7 @@
     else
     {
         <PageHeader Title="@Format.Date(_workout.StartedAt)" BackHref="history"
-                    Subtitle="@($"{Format.Time(_workout.StartedAt)} · {Format.Duration((_workout.CompletedAt ?? _workout.StartedAt) - _workout.StartedAt)}")">
+                    Subtitle="@($"{Format.Time(_workout.StartedAt)} · {Format.Duration(_workout.Duration)}")">
             <Actions>
                 <button class="icon-btn" aria-label="Als Plan speichern" @onclick="() => { _savePlanOpen = true; _planSaved = null; }"><Icon Name="list" /></button>
                 <button class="icon-btn" aria-label="Training bearbeiten" @onclick="() => _editing = true"><Icon Name="edit" /></button>
@@ -183,7 +183,7 @@
     private WorkoutEditor? _editor;
     private ConfirmDialog _confirm = default!;
 
-    private int DurationMinutes => (int)((_workout!.CompletedAt ?? _workout.StartedAt) - _workout.StartedAt).TotalMinutes;
+    private int DurationMinutes => (int)_workout!.Duration.TotalMinutes;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -254,6 +254,7 @@
     {
         if (!int.TryParse(e.Value?.ToString(), out var minutes) || minutes < 0 || minutes > 1440) return;
         _workout!.CompletedAt = _workout.StartedAt.AddMinutes(minutes);
+        _workout.PausedSeconds = 0; // the typed duration is the training time
         await SaveAsync();
     }
 

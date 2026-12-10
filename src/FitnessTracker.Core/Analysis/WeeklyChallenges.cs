@@ -54,7 +54,7 @@ public static class WeeklyChallenges
                 recordEvents.Count(e => e.Set.Date >= start && e.Set.Date <= end), 1),
             1 => VolumeChallenge(week, lastWeek),
             _ => new("long", "Durchhalten", "Ein Training mit mindestens 60 Minuten", "clock",
-                week.Select(w => (decimal)((w.CompletedAt ?? w.StartedAt) - w.StartedAt).TotalMinutes).DefaultIfEmpty(0).Max(), 60),
+                week.Select(w => (decimal)w.Duration.TotalMinutes).DefaultIfEmpty(0).Max(), 60),
         });
         return list;
     }

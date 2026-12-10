@@ -13,16 +13,19 @@ public sealed class UiInterop(IJSRuntime js) : IAsyncDisposable
     public async Task VibrateAsync(params int[] pattern) =>
         await (await ModuleAsync()).InvokeVoidAsync("vibrate", pattern);
 
-    public async Task SaveRestAsync(DateTimeOffset? endsAt, int totalSeconds) =>
-        await (await ModuleAsync()).InvokeVoidAsync("saveRest", endsAt?.ToUnixTimeMilliseconds(), totalSeconds);
+    public async Task SaveRestAsync(DateTimeOffset? endsAt, int totalSeconds, TimeSpan? pausedRemaining = null) =>
+        await (await ModuleAsync()).InvokeVoidAsync("saveRest", endsAt?.ToUnixTimeMilliseconds(), totalSeconds, pausedRemaining?.TotalMilliseconds);
 
-    public async Task<(DateTimeOffset? EndsAt, int TotalSeconds)> LoadRestAsync()
+    public async Task<(DateTimeOffset? EndsAt, int TotalSeconds, TimeSpan? PausedRemaining)> LoadRestAsync()
     {
         var v = await (await ModuleAsync()).InvokeAsync<RestState?>("loadRest");
-        return v is null ? (null, 0) : (DateTimeOffset.FromUnixTimeMilliseconds((long)v.EndsAtMs), v.TotalSeconds);
+        return v is null
+            ? (null, 0, null)
+            : (DateTimeOffset.FromUnixTimeMilliseconds((long)v.EndsAtMs), v.TotalSeconds,
+               v.PausedMs is > 0 and < 86_400_000 ? TimeSpan.FromMilliseconds(v.PausedMs.Value) : null);
     }
 
-    private sealed record RestState(double EndsAtMs, int TotalSeconds);
+    private sealed record RestState(double EndsAtMs, int TotalSeconds, double? PausedMs);
 
     public async ValueTask DisposeAsync()
     {
